@@ -2,6 +2,8 @@ syntax = "proto3";
 
 package gpen.v1;
 
+import "gpen/v1/curve.proto";
+
 // Canonical protobuf schema for persisted and cross-runtime gpen Gpens.
 //
 // This schema is intentionally a serialization contract, not a byte-for-byte
@@ -57,14 +59,6 @@ enum StrokeCapType {
   STROKE_CAP_TYPE_FLAT = 1;
 }
 
-// upbge-blender/makesdna/DNA_curves_types.h:29
-enum CurveType {
-  CURVE_TYPE_CATMULL_ROM = 0;
-  CURVE_TYPE_POLY = 1;
-  CURVE_TYPE_BEZIER = 2;
-  CURVE_TYPE_NURBS = 3;
-}
-
 // upbge-blender/makesdna/DNA_gpencil_legacy_types.h:71
 message StrokeFlags {
   bool cyclic = 1;
@@ -108,15 +102,6 @@ message DrawingSlot {
 message FrameFlags {
   bool selected = 1;
   bool implicit_hold = 2;
-}
-
-// upbge-blender/makesdna/DNA_curve_enums.h:229
-enum KeyframeType {
-  KEYFRAME_TYPE_KEYFRAME = 0;
-  KEYFRAME_TYPE_EXTREME = 1;
-  KEYFRAME_TYPE_BREAKDOWN = 2;
-  KEYFRAME_TYPE_JITTER = 3;
-  KEYFRAME_TYPE_MOVE_HOLD = 4;
 }
 
 // upbge-blender/makesdna/DNA_grease_pencil_types.h:255

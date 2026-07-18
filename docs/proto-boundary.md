@@ -19,7 +19,7 @@ These parts belong in proto because they define the durable document state:
 - material references: `MaterialSlot`
 - onion-skinning settings
 - stroke and point content:
-  - point position, radius, opacity, pressure, time, UV rotation, point flags
+  - point position, radius, opacity, pressure, time, rotation, vertex color, point flags
   - stroke curve type, caps, softness, fill color, fill id, material index
 - stable references represented as ids, names, ranges, or indices
 

@@ -1,0 +1,253 @@
+namespace gpen.v1;
+
+struct Vec3 {
+  x:float;
+  y:float;
+  z:float;
+}
+
+struct Color4 {
+  r:float;
+  g:float;
+  b:float;
+  a:float;
+}
+
+struct IndexRange {
+  start:uint;
+  len:uint;
+}
+
+struct PointFlags {
+  selected:bool;
+  locked:bool;
+  filled:bool;
+}
+
+struct Point {
+  x:float;
+  y:float;
+  z:float;
+  radius:float;
+  opacity:float;
+  pressure:float;
+  time:float;
+  rotation:float;
+  vertex_color:Color4;
+  flags:PointFlags;
+}
+
+enum StrokeCapType:byte {
+  STROKE_CAP_TYPE_ROUND = 0,
+  STROKE_CAP_TYPE_FLAT = 1
+}
+
+enum CurveType:byte {
+  CURVE_TYPE_CATMULL_ROM = 0,
+  CURVE_TYPE_POLY = 1,
+  CURVE_TYPE_BEZIER = 2,
+  CURVE_TYPE_NURBS = 3
+}
+
+struct StrokeFlags {
+  cyclic:bool;
+  selected:bool;
+  hidden:bool;
+  fill_visible:bool;
+}
+
+table Stroke {
+  points:[Point];
+  curve_type:CurveType = CURVE_TYPE_CATMULL_ROM;
+  material_index:uint = 0;
+  start_cap:StrokeCapType = STROKE_CAP_TYPE_ROUND;
+  end_cap:StrokeCapType = STROKE_CAP_TYPE_ROUND;
+  softness:float = 0.0;
+  fill_color:Color4;
+  fill_id:uint = 0;
+  flags:StrokeFlags;
+}
+
+table Drawing {
+  strokes:[Stroke];
+}
+
+table DrawingReference {
+  id_reference:ulong = 0;
+}
+
+union DrawingSlotPayload {
+  Drawing,
+  DrawingReference
+}
+
+table DrawingSlot {
+  payload:DrawingSlotPayload;
+}
+
+struct FrameFlags {
+  selected:bool;
+  implicit_hold:bool;
+}
+
+enum KeyframeType:byte {
+  KEYFRAME_TYPE_KEYFRAME = 0,
+  KEYFRAME_TYPE_EXTREME = 1,
+  KEYFRAME_TYPE_BREAKDOWN = 2,
+  KEYFRAME_TYPE_JITTER = 3,
+  KEYFRAME_TYPE_MOVE_HOLD = 4
+}
+
+table Frame {
+  frame_number:int = 0;
+  drawing_index:uint = 0;
+  type:KeyframeType = KEYFRAME_TYPE_KEYFRAME;
+  flags:FrameFlags;
+}
+
+struct LayerMaskFlags {
+  hidden:bool;
+  inverted:bool;
+}
+
+table LayerMask {
+  layer_name:string;
+  flags:LayerMaskFlags;
+}
+
+enum LayerBlendMode:byte {
+  LAYER_BLEND_MODE_NONE = 0,
+  LAYER_BLEND_MODE_HARDLIGHT = 1,
+  LAYER_BLEND_MODE_ADD = 2,
+  LAYER_BLEND_MODE_SUBTRACT = 3,
+  LAYER_BLEND_MODE_MULTIPLY = 4,
+  LAYER_BLEND_MODE_DIVIDE = 5
+}
+
+struct LayerFlags {
+  hidden:bool;
+  locked:bool;
+  selected:bool;
+  muted:bool;
+  use_lights:bool;
+  hide_onion_skin:bool;
+  expanded:bool;
+  hide_masks:bool;
+  disable_masks_in_viewlayer:bool;
+  ignore_locked_materials:bool;
+}
+
+table LayerParent {
+  object_name:string;
+  bone_name:string;
+}
+
+struct Transform {
+  translation:Vec3;
+  rotation:Vec3;
+  scale:Vec3;
+}
+
+struct Matrix4x4F32 {
+  elements:[float:16];
+}
+
+table Layer {
+  name:string;
+  frames:[Frame];
+  masks:[LayerMask];
+  blend_mode:LayerBlendMode = LAYER_BLEND_MODE_NONE;
+  opacity:float = 0.0;
+  parent:LayerParent;
+  transform:Transform;
+  parent_inverse:Matrix4x4F32;
+  view_layer_name:string;
+  flags:LayerFlags;
+}
+
+enum GroupColorTag:byte {
+  GROUP_COLOR_TAG_NONE = 0,
+  GROUP_COLOR_TAG_COLOR_01 = 1,
+  GROUP_COLOR_TAG_COLOR_02 = 2,
+  GROUP_COLOR_TAG_COLOR_03 = 3,
+  GROUP_COLOR_TAG_COLOR_04 = 4,
+  GROUP_COLOR_TAG_COLOR_05 = 5,
+  GROUP_COLOR_TAG_COLOR_06 = 6,
+  GROUP_COLOR_TAG_COLOR_07 = 7,
+  GROUP_COLOR_TAG_COLOR_08 = 8
+}
+
+enum LayerTreeNodeKind:byte {
+  LAYER_TREE_NODE_KIND_LAYER = 0,
+  LAYER_TREE_NODE_KIND_GROUP = 1
+}
+
+table LayerTreeNode {
+  name:string;
+  type:LayerTreeNodeKind = LAYER_TREE_NODE_KIND_LAYER;
+  item_index:uint = 0;
+  parent_index:uint = 4294967295;
+  child_range:IndexRange;
+  color:Vec3;
+  color_tag:GroupColorTag = GROUP_COLOR_TAG_NONE;
+  flags:LayerFlags;
+}
+
+table LayerGroup {
+  name:string;
+  color_tag:GroupColorTag = GROUP_COLOR_TAG_NONE;
+}
+
+table MaterialSlot {
+  name:string;
+}
+
+enum OnionSkinningMode:byte {
+  ONION_SKINNING_MODE_ABSOLUTE = 0,
+  ONION_SKINNING_MODE_RELATIVE = 1,
+  ONION_SKINNING_MODE_SELECTED = 2
+}
+
+struct OnionSkinningFlags {
+  use_custom_colors:bool;
+  use_fade:bool;
+  show_loop:bool;
+}
+
+struct OnionSkinningFilter {
+  keyframe:bool;
+  extreme:bool;
+  breakdown:bool;
+  jitter:bool;
+  move_hold:bool;
+}
+
+table OnionSkinningSettings {
+  opacity:float = 0.0;
+  mode:OnionSkinningMode = ONION_SKINNING_MODE_ABSOLUTE;
+  flags:OnionSkinningFlags;
+  filter:OnionSkinningFilter;
+  num_frames_before:int = 0;
+  num_frames_after:int = 0;
+  color_before:Color4;
+  color_after:Color4;
+}
+
+struct GpenFlags {
+  anim_channels_expanded:bool;
+  autolock_layers:bool;
+  stroke_order_3d:bool;
+}
+
+table Gpen {
+  drawings:[DrawingSlot];
+  nodes:[LayerTreeNode];
+  layers:[Layer];
+  groups:[LayerGroup];
+  materials:[MaterialSlot];
+  active_node_index:uint = 4294967295;
+  onion_skinning_settings:OnionSkinningSettings;
+  flags:GpenFlags;
+}
+
+root_type Gpen;

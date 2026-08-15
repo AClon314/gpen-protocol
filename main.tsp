@@ -1,16 +1,21 @@
 /**
- * GPen protocol — TypeSpec entrypoint.
+ * GPen protocol — TypeSpec entrypoint (source of truth).
  *
- * TypeSpec counterpart of the protobuf schemas in `protocol/`:
- * - `protocol/gpen/v1/curve.tsp`  <- `protocol/gpen/v1/curve.proto`
- * - `protocol/gpen/v1/gpen.tsp`   <- `protocol/gpen/v1/gpen.proto`
- * - `protocol/gpen/v1/keyMap.tsp` <- `protocol/gpen/v1/keyMap.proto`
+ * The protobuf schema is generated, not hand-maintained:
  *
- * Unlike protobuf, TypeSpec supports model inheritance, so the C struct
- * composition of the Blender sources (`../vendor/upbge-blender/`) is
- * preserved: `Layer`/`LayerGroup` extend `LayerTreeNode`,
- * `Drawing`/`DrawingReference` extend `DrawingBase`.
+ *   tsp compile .            # regenerates protocol/gpen/v1.proto
+ *
+ * Layout (version-first, one global version line for the whole protocol):
+ * - `protocol/v1/*.tsp`  — v1 sources (curve enums, document models, keymaps)
+ * - `protocol/gpen/v1.proto` — generated protobuf (path follows the
+ *   `gpen.v1` protobuf package, not the TypeSpec source layout)
+ *
+ * TypeSpec composition preserves the C struct embedding of the Blender
+ * sources (`../vendor/upbge-blender/`): `Layer`/`LayerGroup` compose
+ * `LayerTreeNode`, `Drawing`/`DrawingReference` compose `DrawingBase`.
+ * The generated proto flattens these hierarchies (protobuf has no
+ * inheritance). Field numbers are pinned with `@field` decorators.
  */
-import "./protocol/gpen/v1/curve.tsp";
-import "./protocol/gpen/v1/gpen.tsp";
-import "./protocol/gpen/v1/keyMap.tsp";
+import "./protocol/v1/curve.tsp";
+import "./protocol/v1/gpen.tsp";
+import "./protocol/v1/keyMap.tsp";

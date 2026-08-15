@@ -1,7 +1,0 @@
-syntax = "proto3";
-
-package gpen;
-
-import public "gpen/v1/curve.proto";
-import public "gpen/v1/gpen.proto";
-import public "gpen/v1/keyMap.proto";

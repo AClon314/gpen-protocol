@@ -1,171 +1,47 @@
+// Generated from v1.proto
+
 namespace gpen.v1;
 
-struct Vec3 {
-  x:float;
-  y:float;
-  z:float;
-}
-
-struct Color4 {
-  r:float;
-  g:float;
-  b:float;
-  a:float;
-}
-
-struct IndexRange {
-  start:uint;
-  len:uint;
-}
-
-struct PointFlags {
-  selected:bool;
-  locked:bool;
-  filled:bool;
-}
-
-struct Point {
-  x:float;
-  y:float;
-  z:float;
-  radius:float;
-  opacity:float;
-  pressure:float;
-  time:float;
-  rotation:float;
-  vertex_color:Color4;
-  flags:PointFlags;
-}
-
-enum StrokeCapType:byte {
-  STROKE_CAP_TYPE_ROUND = 0,
-  STROKE_CAP_TYPE_FLAT = 1
-}
-
-enum CurveType:byte {
+enum CurveType : int {
   CURVE_TYPE_CATMULL_ROM = 0,
   CURVE_TYPE_POLY = 1,
   CURVE_TYPE_BEZIER = 2,
-  CURVE_TYPE_NURBS = 3
+  CURVE_TYPE_NURBS = 3,
 }
 
-struct StrokeFlags {
-  cyclic:bool;
-  selected:bool;
-  hidden:bool;
-  fill_visible:bool;
+enum StrokeCapType : int {
+  STROKE_CAP_TYPE_ROUND = 0,
+  STROKE_CAP_TYPE_FLAT = 1,
 }
 
-table Stroke {
-  points:[Point];
-  curve_type:CurveType = CURVE_TYPE_CATMULL_ROM;
-  material_index:uint = 0;
-  start_cap:StrokeCapType = STROKE_CAP_TYPE_ROUND;
-  end_cap:StrokeCapType = STROKE_CAP_TYPE_ROUND;
-  softness:float = 0.0;
-  fill_color:Color4;
-  fill_id:uint = 0;
-  flags:StrokeFlags;
+enum DrawingType : int {
+  GP_DRAWING = 0,
+  GP_DRAWING_REFERENCE = 1,
 }
 
-table Drawing {
-  strokes:[Stroke];
-}
-
-table DrawingReference {
-  id_reference:ulong = 0;
-}
-
-union DrawingSlotPayload {
-  Drawing,
-  DrawingReference
-}
-
-table DrawingSlot {
-  payload:DrawingSlotPayload;
-}
-
-struct FrameFlags {
-  selected:bool;
-  implicit_hold:bool;
-}
-
-enum KeyframeType:byte {
+enum KeyframeType : int {
   KEYFRAME_TYPE_KEYFRAME = 0,
   KEYFRAME_TYPE_EXTREME = 1,
   KEYFRAME_TYPE_BREAKDOWN = 2,
   KEYFRAME_TYPE_JITTER = 3,
-  KEYFRAME_TYPE_MOVE_HOLD = 4
+  KEYFRAME_TYPE_MOVE_HOLD = 4,
 }
 
-table Frame {
-  frame_number:int = 0;
-  drawing_index:uint = 0;
-  type:KeyframeType = KEYFRAME_TYPE_KEYFRAME;
-  flags:FrameFlags;
+enum LayerTreeNodeKind : int {
+  LAYER_TREE_NODE_KIND_LAYER = 0,
+  LAYER_TREE_NODE_KIND_GROUP = 1,
 }
 
-struct LayerMaskFlags {
-  hidden:bool;
-  inverted:bool;
-}
-
-table LayerMask {
-  layer_name:string;
-  flags:LayerMaskFlags;
-}
-
-enum LayerBlendMode:byte {
+enum LayerBlendMode : int {
   LAYER_BLEND_MODE_NONE = 0,
   LAYER_BLEND_MODE_HARDLIGHT = 1,
   LAYER_BLEND_MODE_ADD = 2,
   LAYER_BLEND_MODE_SUBTRACT = 3,
   LAYER_BLEND_MODE_MULTIPLY = 4,
-  LAYER_BLEND_MODE_DIVIDE = 5
+  LAYER_BLEND_MODE_DIVIDE = 5,
 }
 
-struct LayerFlags {
-  hidden:bool;
-  locked:bool;
-  selected:bool;
-  muted:bool;
-  use_lights:bool;
-  hide_onion_skin:bool;
-  expanded:bool;
-  hide_masks:bool;
-  disable_masks_in_viewlayer:bool;
-  ignore_locked_materials:bool;
-}
-
-table LayerParent {
-  object_name:string;
-  bone_name:string;
-}
-
-struct Transform {
-  translation:Vec3;
-  rotation:Vec3;
-  scale:Vec3;
-}
-
-struct Matrix4x4F32 {
-  elements:[float:16];
-}
-
-table Layer {
-  name:string;
-  frames:[Frame];
-  masks:[LayerMask];
-  blend_mode:LayerBlendMode = LAYER_BLEND_MODE_NONE;
-  opacity:float = 0.0;
-  parent:LayerParent;
-  transform:Transform;
-  parent_inverse:Matrix4x4F32;
-  view_layer_name:string;
-  flags:LayerFlags;
-}
-
-enum GroupColorTag:byte {
+enum GroupColorTag : int {
   GROUP_COLOR_TAG_NONE = 0,
   GROUP_COLOR_TAG_COLOR_01 = 1,
   GROUP_COLOR_TAG_COLOR_02 = 2,
@@ -174,80 +50,315 @@ enum GroupColorTag:byte {
   GROUP_COLOR_TAG_COLOR_05 = 5,
   GROUP_COLOR_TAG_COLOR_06 = 6,
   GROUP_COLOR_TAG_COLOR_07 = 7,
-  GROUP_COLOR_TAG_COLOR_08 = 8
+  GROUP_COLOR_TAG_COLOR_08 = 8,
 }
 
-enum LayerTreeNodeKind:byte {
-  LAYER_TREE_NODE_KIND_LAYER = 0,
-  LAYER_TREE_NODE_KIND_GROUP = 1
+enum OnionSkinningMode : int {
+  ONION_SKINNING_MODE_ABSOLUTE = 0,
+  ONION_SKINNING_MODE_RELATIVE = 1,
+  ONION_SKINNING_MODE_SELECTED = 2,
+}
+
+enum KeyMapModifierMatch : int {
+  KEY_MAP_MODIFIER_MATCH_NOTHING = 0,
+  KEY_MAP_MODIFIER_MATCH_HELD = 1,
+  KEY_MAP_MODIFIER_MATCH_ANY = 2,
+}
+
+enum KeyMapEventValue : int {
+  KEY_MAP_EVENT_VALUE_NOTHING = 0,
+  KEY_MAP_EVENT_VALUE_PRESS = 1,
+  KEY_MAP_EVENT_VALUE_RELEASE = 2,
+  KEY_MAP_EVENT_VALUE_CLICK = 3,
+  KEY_MAP_EVENT_VALUE_DOUBLE_CLICK = 4,
+  KEY_MAP_EVENT_VALUE_PRESS_DRAG = 5,
+  KEY_MAP_EVENT_VALUE_ANY = 6,
+}
+
+enum KeyMapEventDirection : int {
+  KEY_MAP_EVENT_DIRECTION_UNSPECIFIED = 0,
+  KEY_MAP_EVENT_DIRECTION_N = 1,
+  KEY_MAP_EVENT_DIRECTION_NE = 2,
+  KEY_MAP_EVENT_DIRECTION_E = 3,
+  KEY_MAP_EVENT_DIRECTION_SE = 4,
+  KEY_MAP_EVENT_DIRECTION_S = 5,
+  KEY_MAP_EVENT_DIRECTION_SW = 6,
+  KEY_MAP_EVENT_DIRECTION_W = 7,
+  KEY_MAP_EVENT_DIRECTION_NW = 8,
+  KEY_MAP_EVENT_DIRECTION_ANY = 9,
+}
+
+enum KeyMapItemMapType : int {
+  KEY_MAP_ITEM_MAP_TYPE_KEYBOARD = 0,
+  KEY_MAP_ITEM_MAP_TYPE_MOUSE = 1,
+  KEY_MAP_ITEM_MAP_TYPE_TEXTINPUT = 3,
+  KEY_MAP_ITEM_MAP_TYPE_TIMER = 4,
+  KEY_MAP_ITEM_MAP_TYPE_NDOF = 5,
+}
+
+table Vec3 {
+  x:float (id: 0);
+  y:float (id: 1);
+  z:float (id: 2);
+}
+
+table Color4 {
+  r:float (id: 0);
+  g:float (id: 1);
+  b:float (id: 2);
+  a:float (id: 3);
+}
+
+table IndexRange {
+  start:uint (id: 0);
+  len:uint (id: 1);
+}
+
+table PointFlags {
+  selected:bool (id: 0);
+  locked:bool (id: 1);
+  filled:bool (id: 2);
+}
+
+table Point {
+  x:float (id: 0);
+  y:float (id: 1);
+  z:float (id: 2);
+  radius:float (id: 3);
+  opacity:float (id: 4);
+  pressure:float (id: 5);
+  time:float (id: 6);
+  rotation:float (id: 7);
+  vertex_color:Color4 (id: 8);
+  flags:PointFlags (id: 9);
+}
+
+table StrokeFlags {
+  cyclic:bool (id: 0);
+  selected:bool (id: 1);
+  hidden:bool (id: 2);
+  fill_visible:bool (id: 3);
+}
+
+table Stroke {
+  points:[Point] (id: 0);
+  curve_type:CurveType (id: 1);
+  material_index:uint (id: 2);
+  start_cap:StrokeCapType (id: 3);
+  end_cap:StrokeCapType (id: 4);
+  softness:float (id: 5);
+  fill_color:Color4 (id: 6);
+  fill_id:uint (id: 7);
+  flags:StrokeFlags (id: 8);
+}
+
+table DrawingBase {
+  type:DrawingType (id: 0);
+}
+
+table Drawing {
+  type:DrawingType (id: 0);
+  strokes:[Stroke] (id: 1);
+}
+
+table DrawingReference {
+  type:DrawingType (id: 0);
+  id_reference:ulong (id: 1);
+}
+
+table DrawingSlot {
+  drawing:Drawing (id: 0);
+  reference:DrawingReference (id: 1);
+}
+
+table FrameFlags {
+  selected:bool (id: 0);
+  implicit_hold:bool (id: 1);
+}
+
+table Frame {
+  frame_number:int (id: 0);
+  drawing_index:uint (id: 1);
+  type:KeyframeType (id: 2);
+  flags:FrameFlags (id: 3);
+}
+
+table LayerMaskFlags {
+  hidden:bool (id: 0);
+  inverted:bool (id: 1);
+}
+
+table LayerMask {
+  layer_name:string (id: 0);
+  flags:LayerMaskFlags (id: 1);
+}
+
+table LayerFlags {
+  hidden:bool (id: 0);
+  locked:bool (id: 1);
+  selected:bool (id: 2);
+  muted:bool (id: 3);
+  use_lights:bool (id: 4);
+  hide_onion_skin:bool (id: 5);
+  expanded:bool (id: 6);
+  hide_masks:bool (id: 7);
+  disable_masks_in_viewlayer:bool (id: 8);
+  ignore_locked_materials:bool (id: 9);
+}
+
+table LayerParent {
+  object_name:string (id: 0);
+  bone_name:string (id: 1);
+}
+
+table Transform {
+  translation:Vec3 (id: 0);
+  rotation:Vec3 (id: 1);
+  scale:Vec3 (id: 2);
+}
+
+table Matrix4x4F32 {
+  elements:[float] (id: 0);
 }
 
 table LayerTreeNode {
-  name:string;
-  type:LayerTreeNodeKind = LAYER_TREE_NODE_KIND_LAYER;
-  item_index:uint = 0;
-  parent_index:uint = 4294967295;
-  child_range:IndexRange;
-  color:Vec3;
-  color_tag:GroupColorTag = GROUP_COLOR_TAG_NONE;
-  flags:LayerFlags;
+  name:string (id: 0);
+  type:LayerTreeNodeKind (id: 1);
+  item_index:uint (id: 2);
+  parent_index:uint (id: 3);
+  color:Vec3 (id: 4);
+  flags:LayerFlags (id: 5);
+}
+
+table Layer {
+  name:string (id: 0);
+  type:LayerTreeNodeKind (id: 1);
+  item_index:uint (id: 2);
+  parent_index:uint (id: 3);
+  color:Vec3 (id: 4);
+  flags:LayerFlags (id: 5);
+  frames:[Frame] (id: 6);
+  masks:[LayerMask] (id: 7);
+  blend_mode:LayerBlendMode (id: 8);
+  opacity:float (id: 9);
+  parent:LayerParent (id: 10);
+  transform:Transform (id: 11);
+  parent_inverse:Matrix4x4F32 (id: 12);
+  view_layer_name:string (id: 13);
 }
 
 table LayerGroup {
-  name:string;
-  color_tag:GroupColorTag = GROUP_COLOR_TAG_NONE;
+  name:string (id: 0);
+  type:LayerTreeNodeKind (id: 1);
+  item_index:uint (id: 2);
+  parent_index:uint (id: 3);
+  color:Vec3 (id: 4);
+  flags:LayerFlags (id: 5);
+  child_range:IndexRange (id: 6);
+  color_tag:GroupColorTag (id: 7);
 }
 
 table MaterialSlot {
-  name:string;
+  name:string (id: 0);
 }
 
-enum OnionSkinningMode:byte {
-  ONION_SKINNING_MODE_ABSOLUTE = 0,
-  ONION_SKINNING_MODE_RELATIVE = 1,
-  ONION_SKINNING_MODE_SELECTED = 2
+table OnionSkinningFlags {
+  use_custom_colors:bool (id: 0);
+  use_fade:bool (id: 1);
+  show_loop:bool (id: 2);
 }
 
-struct OnionSkinningFlags {
-  use_custom_colors:bool;
-  use_fade:bool;
-  show_loop:bool;
-}
-
-struct OnionSkinningFilter {
-  keyframe:bool;
-  extreme:bool;
-  breakdown:bool;
-  jitter:bool;
-  move_hold:bool;
+table OnionSkinningFilter {
+  keyframe:bool (id: 0);
+  extreme:bool (id: 1);
+  breakdown:bool (id: 2);
+  jitter:bool (id: 3);
+  move_hold:bool (id: 4);
 }
 
 table OnionSkinningSettings {
-  opacity:float = 0.0;
-  mode:OnionSkinningMode = ONION_SKINNING_MODE_ABSOLUTE;
-  flags:OnionSkinningFlags;
-  filter:OnionSkinningFilter;
-  num_frames_before:int = 0;
-  num_frames_after:int = 0;
-  color_before:Color4;
-  color_after:Color4;
+  opacity:float (id: 0);
+  mode:OnionSkinningMode (id: 1);
+  flags:OnionSkinningFlags (id: 2);
+  filter:OnionSkinningFilter (id: 3);
+  num_frames_before:int (id: 4);
+  num_frames_after:int (id: 5);
+  color_before:Color4 (id: 6);
+  color_after:Color4 (id: 7);
 }
 
-struct GpenFlags {
-  anim_channels_expanded:bool;
-  autolock_layers:bool;
-  stroke_order_3d:bool;
+table GpenFlags {
+  anim_channels_expanded:bool (id: 0);
+  autolock_layers:bool (id: 1);
+  stroke_order_3d:bool (id: 2);
 }
 
 table Gpen {
-  drawings:[DrawingSlot];
-  nodes:[LayerTreeNode];
-  layers:[Layer];
-  groups:[LayerGroup];
-  materials:[MaterialSlot];
-  active_node_index:uint = 4294967295;
-  onion_skinning_settings:OnionSkinningSettings;
-  flags:GpenFlags;
+  drawings:[DrawingSlot] (id: 0);
+  nodes:[LayerTreeNode] (id: 1);
+  layers:[Layer] (id: 2);
+  groups:[LayerGroup] (id: 3);
+  materials:[MaterialSlot] (id: 4);
+  active_node_index:uint (id: 5);
+  onion_skinning_settings:OnionSkinningSettings (id: 6);
+  flags:GpenFlags (id: 7);
+}
+
+table KeyMapItemFlags {
+  inactive:bool (id: 0);
+  expanded:bool (id: 1);
+  user_modified:bool (id: 2);
+  update:bool (id: 3);
+  repeat_ignore:bool (id: 4);
+}
+
+table KeyMapModifiers {
+  shift:KeyMapModifierMatch (id: 0);
+  ctrl:KeyMapModifierMatch (id: 1);
+  alt:KeyMapModifierMatch (id: 2);
+  oskey:KeyMapModifierMatch (id: 3);
+  hyper:KeyMapModifierMatch (id: 4);
+}
+
+table KeyMapItem {
+  operator_idname:string (id: 0);
+  modal_property_value_name:string (id: 1);
+  modal_property_value:int (id: 2);
+  event_type:int (id: 3);
+  event_value:KeyMapEventValue (id: 4);
+  event_direction:KeyMapEventDirection (id: 5);
+  modifiers:KeyMapModifiers (id: 6);
+  key_modifier_event_type:int (id: 7);
+  flags:KeyMapItemFlags (id: 8);
+  map_type:KeyMapItemMapType (id: 9);
+  id:int (id: 10);
+}
+
+table KeyMapDiffItem {
+  remove_item:KeyMapItem (id: 0);
+  add_item:KeyMapItem (id: 1);
+}
+
+table KeyMapFlags {
+  modal:bool (id: 0);
+  user:bool (id: 1);
+  expanded:bool (id: 2);
+  children_expanded:bool (id: 3);
+  diff:bool (id: 4);
+  user_modified:bool (id: 5);
+  update:bool (id: 6);
+  tool:bool (id: 7);
+}
+
+table KeyMap {
+  items:[KeyMapItem] (id: 0);
+  diff_items:[KeyMapDiffItem] (id: 1);
+  idname:string (id: 2);
+  space_id:int (id: 3);
+  region_id:int (id: 4);
+  owner_id:string (id: 5);
+  flags:KeyMapFlags (id: 6);
+  last_item_id:int (id: 7);
 }
 
 root_type Gpen;

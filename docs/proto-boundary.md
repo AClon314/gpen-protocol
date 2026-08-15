@@ -10,7 +10,7 @@ It does **not** use protobuf as a byte-for-byte mirror of Zig structs or Blender
 
 ## Proto Side
 
-The canonical schema lives in [protocol/gpen/v1/model.proto](/home/n/document/code/gpen/protocol/gpen/v1/model.proto:1).
+The canonical schema lives in [protocol/gpen/v1.proto](/home/n/document/code/gpen/protocol/gpen/v1.proto:1), generated from the TypeSpec sources in [protocol/gpen/v1/](/home/n/document/code/gpen/protocol/gpen/v1/) via `tsp compile .`.
 
 These parts belong in proto because they define the durable document state:
 

@@ -4,7 +4,8 @@ Versioned protocol schema for GPen persistence and cross-runtime transport.
 
 ## Layout
 
-- `protocol/gpen/v1`: canonical serialized document schema
+- `protocol/v1/*.tsp`: TypeSpec sources (source of truth, version-first layout)
+- `protocol/gpen/v1.proto`: generated protobuf schema (via `tsp compile .`) 
 - `docs/proto-boundary.md`: notes about the protocol vs runtime ABI boundary
 
 This repo is split out locally from the main `gpen` workspace and intentionally

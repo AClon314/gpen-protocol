@@ -48,7 +48,7 @@ namespace gpen.v1 {
    * Value 2 was deprecated in Blender and used to be tweak.
    */
   enum KeyMapItemMapType {
-    KEY_MAP_ITEM_MAP_TYPE_KEYBOARD: 0, // KMI_TYPE_KEYBOARD
+    KEY_MAP_ITEM_MAP_TYPE_KEYBOARD_UNSPECIFIED: 0, // KMI_TYPE_KEYBOARD
     KEY_MAP_ITEM_MAP_TYPE_MOUSE: 1, // KMI_TYPE_MOUSE
     KEY_MAP_ITEM_MAP_TYPE_TEXTINPUT: 3, // KMI_TYPE_TEXTINPUT
     KEY_MAP_ITEM_MAP_TYPE_TIMER: 4, // KMI_TYPE_TIMER
@@ -64,7 +64,7 @@ namespace gpen.v1 {
    * contract normalizes that sentinel to a dedicated positive enum member.
    */
   enum KeyMapEventValue {
-    KEY_MAP_EVENT_VALUE_NOTHING: 0, // KM_NOTHING
+    KEY_MAP_EVENT_VALUE_NOTHING_UNSPECIFIED: 0, // KM_NOTHING
     KEY_MAP_EVENT_VALUE_PRESS: 1, // KM_PRESS
     KEY_MAP_EVENT_VALUE_RELEASE: 2, // KM_RELEASE
     KEY_MAP_EVENT_VALUE_CLICK: 3, // KM_CLICK
@@ -105,7 +105,7 @@ namespace gpen.v1 {
    * positive values.
    */
   enum KeyMapModifierMatch {
-    KEY_MAP_MODIFIER_MATCH_NOTHING: 0, // KM_NOTHING
+    KEY_MAP_MODIFIER_MATCH_NOTHING_UNSPECIFIED: 0, // KM_NOTHING
     KEY_MAP_MODIFIER_MATCH_HELD: 1, // KM_MOD_HELD
     KEY_MAP_MODIFIER_MATCH_ANY: 2, // KM_ANY = -1 in C
   }

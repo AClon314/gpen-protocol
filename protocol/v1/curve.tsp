@@ -23,26 +23,42 @@ namespace gpen.v1 {
    * (`enum CurveType : int8_t`).
    */
   enum CurveType {
-    CURVE_TYPE_CATMULL_ROM: 0,
+    CURVE_TYPE_CATMULL_ROM_UNSPECIFIED: 0,
     CURVE_TYPE_POLY: 1,
     CURVE_TYPE_BEZIER: 2,
     CURVE_TYPE_NURBS: 3,
+  }
+
+  /** Bezier handle type (`HandleType` in DNA_curves_types.h). */
+  enum BezierHandleType {
+    BEZIER_HANDLE_TYPE_FREE_UNSPECIFIED: 0,
+    BEZIER_HANDLE_TYPE_AUTO: 1,
+    BEZIER_HANDLE_TYPE_VECTOR: 2,
+    BEZIER_HANDLE_TYPE_ALIGN: 3,
+  }
+
+  /** NURBS knot-vector construction mode (`KnotsMode` in DNA_curves_types.h). */
+  enum NurbsKnotMode {
+    NURBS_KNOT_MODE_NORMAL_UNSPECIFIED: 0,
+    NURBS_KNOT_MODE_ENDPOINT: 1,
+    NURBS_KNOT_MODE_BEZIER: 2,
+    NURBS_KNOT_MODE_ENDPOINT_BEZIER: 3,
+    NURBS_KNOT_MODE_CUSTOM: 4,
   }
 
   /**
    * Keyframe type, used to render different colored keys.
    *
    * C source: upbge-blender/makesdna/DNA_curve_enums.h:229
-   * (`enum eBezTriple_KeyframeType : char`).
-   *
-   * Note: C also defines BEZT_KEYTYPE_GENERATED = 5 (a key set by automatic
-   * helper tools); it is not part of the current serialization contract.
+   * (`enum eBezTriple_KeyframeType : char`). All six C values are covered;
+   * BEZT_KEYTYPE_GENERATED (5) is a key set by automatic helper tools.
    */
   enum KeyframeType {
-    KEYFRAME_TYPE_KEYFRAME: 0, // BEZT_KEYTYPE_KEYFRAME
+    KEYFRAME_TYPE_KEYFRAME_UNSPECIFIED: 0, // BEZT_KEYTYPE_KEYFRAME
     KEYFRAME_TYPE_EXTREME: 1, // BEZT_KEYTYPE_EXTREME
     KEYFRAME_TYPE_BREAKDOWN: 2, // BEZT_KEYTYPE_BREAKDOWN
     KEYFRAME_TYPE_JITTER: 3, // BEZT_KEYTYPE_JITTER
     KEYFRAME_TYPE_MOVE_HOLD: 4, // BEZT_KEYTYPE_MOVEHOLD
+    KEYFRAME_TYPE_GENERATED: 5, // BEZT_KEYTYPE_GENERATED
   }
 }

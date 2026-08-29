@@ -46,6 +46,17 @@ using TypeSpec.Protobuf;
 })
 namespace gpen.v1 {
   /**
+   * Vector of two floats.
+   *
+   * C source: upbge-blender/blenlib/BLI_math_vector_types.hh (`float2`).
+   * It is also used for tablet tilt and 2D document/viewport offsets.
+   */
+  model Vec2 {
+    @field(1) x: float32;
+    @field(2) y: float32;
+  }
+
+  /**
    * Vector of three floats.
    *
    * C source: upbge-blender/makesdna/DNA_vec_types.h:39 (`struct vec3f`).
@@ -57,7 +68,10 @@ namespace gpen.v1 {
   }
 
   /**
-   * RGBA color.
+   * RGBA color in non-premultiplied scene-linear components, each normally
+   * in the [0, 1] range. Browser adapters convert CSS/sRGB picker values at
+   * the boundary; they must not silently mix sRGB and Blender scene-linear
+   * values.
    *
    * C source: upbge-blender/blenlib/BLI_color_types.hh:217. Blender has no
    * plain `Color4` struct; the closest equivalents are the `ColorRGBA`
@@ -99,12 +113,34 @@ namespace gpen.v1 {
   }
 
   /**
+   * Input device type recorded with a point sample.
+   *
+   * Blender exposes tablet state through `wmTabletData`; browser hosts also
+   * need the DOM `PointerEvent.pointerType` value. The enum is normalized so
+   * the protocol does not depend on Blender event-number constants.
+   */
+  enum PointerType {
+    POINTER_TYPE_UNKNOWN_UNSPECIFIED: 0,
+    POINTER_TYPE_MOUSE: 1,
+    POINTER_TYPE_PEN: 2,
+    POINTER_TYPE_TOUCH: 3,
+    POINTER_TYPE_ERASER: 4,
+  }
+
+  /**
    * A stroke point.
    *
    * C source: upbge-blender/makesdna/DNA_gpencil_legacy_types.h:308
    * (`struct bGPDspoint`), normalized against the modern grease-pencil
-   * CurvesGeometry attributes (radius, opacity, vertex_color). See
-   * docs/proto-boundary.md.
+   * CurvesGeometry attributes (radius, opacity, vertex_color, tilt). `tilt`
+   * uses DOM-compatible degrees for its x/y axes and `twist` uses degrees
+   * clockwise from the pen's reference direction. Blender adapters convert
+   * `wmTabletData.tilt` to these units. Bezier handle positions/types and
+   * NURBS weights are included so the advertised `CurveType` values do not
+   * lose their control geometry. `time` remains Blender's relative
+   * seconds-from-stroke-start value. `timestamp` is a source timestamp in
+   * milliseconds (DOM `PointerEvent.timeStamp` compatible); zero means that
+   * the source did not provide one.
    */
   model Point {
     @field(1) x: float32;
@@ -117,6 +153,16 @@ namespace gpen.v1 {
     @field(8) rotation: float32;
     @field(9) vertex_color: Color4;
     @field(10) flags: PointFlags;
+    @field(11) tilt: Vec2;
+    @field(12) twist: float32;
+    @field(13) pointer_type: PointerType;
+    @field(14) timestamp: float64;
+    @field(15) miter_angle: float32;
+    @field(16) handle_left: Vec3;
+    @field(17) handle_right: Vec3;
+    @field(18) handle_type_left: BezierHandleType;
+    @field(19) handle_type_right: BezierHandleType;
+    @field(20) nurbs_weight: float32;
   }
 
   /**
@@ -128,7 +174,7 @@ namespace gpen.v1 {
    * DNA_gpencil_legacy_types.h:104).
    */
   enum StrokeCapType {
-    STROKE_CAP_TYPE_ROUND: 0,
+    STROKE_CAP_TYPE_ROUND_UNSPECIFIED: 0,
     STROKE_CAP_TYPE_FLAT: 1,
   }
 
@@ -137,8 +183,9 @@ namespace gpen.v1 {
    *
    * C source: upbge-blender/makesdna/DNA_gpencil_legacy_types.h:71
    * (`enum eGPDstroke_Flag`). `cyclic` maps to GP_STROKE_CYCLIC (1 << 7) and
-   * `selected` to GP_STROKE_SELECT (1 << 3); `hidden` and `fill_visible` are
-   * normalized flags without a direct C bit.
+   * `selected` to GP_STROKE_SELECT (1 << 3). `hidden` maps to the modern
+   * `hide_stroke` curve attribute; `fill_visible` is the normalized inverse
+   * of legacy `GP_STROKE_NOFILL` and has no single modern bit.
    */
   model StrokeFlags {
     @field(1) cyclic: boolean;
@@ -153,11 +200,17 @@ namespace gpen.v1 {
    *
    * C source: upbge-blender/makesdna/DNA_gpencil_legacy_types.h:458
    * (`struct bGPDstroke`), normalized against the modern grease-pencil
-   * CurvesGeometry attributes (`softness`, `fill_id`). See
-   * docs/proto-boundary.md.
+   * CurvesGeometry curve attributes. `id` is a stable host-generated ID for
+   * incremental rendering, undo/redo, and storage; it is not Blender's
+   * render-only stroke index.
    *
    * C field mapping: material_index = mat_nr, start_cap/end_cap = caps[2],
-   * fill_color = vert_color_fill[4], fill_id = "fill_id" curve attribute.
+   * fill_color = vert_color_fill[4], fill_id = "fill_id" curve attribute,
+   * init_time = inittime. `softness` is the normalized inverse of legacy
+   * `bGPDstroke.hardness` (the GP3 conversion writes 1 - hardness, see
+   * grease_pencil_convert_legacy.cc:884). The UV/aspect fields and explicit
+   * Bezier/NURBS controls retain durable legacy and modern curve attributes
+   * without serializing Blender caches.
    */
   model Stroke {
     @field(1) points: Point[];
@@ -169,6 +222,20 @@ namespace gpen.v1 {
     @field(7) fill_color: Color4;
     @field(8) fill_id: uint32;
     @field(9) flags: StrokeFlags;
+    @field(10) id: string;
+    @field(11) init_time: float64;
+    @field(12) fill_opacity: float32;
+    @field(13) aspect_ratio: float32;
+    @field(14) u_scale: float32;
+    @field(15) uv_rotation: float32;
+    @field(16) uv_translation: Vec2;
+    @field(17) uv_scale: Vec2;
+    @field(18) u_translation: float32;
+    @field(19) anchor?: StrokeAnchor;
+    @field(20) resolution: uint32;
+    @field(21) nurbs_order: uint32;
+    @field(22) nurbs_knot_mode: NurbsKnotMode;
+    @field(23) custom_knots: float32[];
   }
 
   /**
@@ -178,8 +245,8 @@ namespace gpen.v1 {
    * (`enum GreasePencilDrawingType : int8_t`).
    */
   enum DrawingType {
-    GP_DRAWING: 0,
-    GP_DRAWING_REFERENCE: 1,
+    DRAWING_TYPE_GP_DRAWING_UNSPECIFIED: 0,
+    DRAWING_TYPE_GP_DRAWING_REFERENCE: 1,
   }
 
   /**
@@ -221,6 +288,9 @@ namespace gpen.v1 {
    * `GreasePencilDrawingBase`). If the referenced data-block has multiple
    * drawings, this reference covers all of them sequentially (see the note
    * on `GreasePencilLayer->frames()` in C).
+   *
+   * `id_reference` is a stable host/data-block ID assigned by the adapter. It
+   * is not the C `GreasePencil *` pointer value.
    */
   model DrawingReference is DrawingBase {
     @field(2) id_reference: uint64;
@@ -273,6 +343,9 @@ namespace gpen.v1 {
     @field(2) drawing_index: uint32;
     @field(3) type: KeyframeType;
     @field(4) flags: FrameFlags;
+
+    /** True for Blender's `GreasePencilFrame::end()` / drawing index -1. */
+    @field(5) is_end: boolean;
   }
 
   /**
@@ -305,7 +378,7 @@ namespace gpen.v1 {
    * (`enum GreasePencilLayerBlendMode : int8_t`).
    */
   enum LayerBlendMode {
-    LAYER_BLEND_MODE_NONE: 0,
+    LAYER_BLEND_MODE_NONE_UNSPECIFIED: 0,
     LAYER_BLEND_MODE_HARDLIGHT: 1,
     LAYER_BLEND_MODE_ADD: 2,
     LAYER_BLEND_MODE_SUBTRACT: 3,
@@ -373,6 +446,39 @@ namespace gpen.v1 {
   }
 
   /**
+   * Coordinate space used by a browser-attached stroke.
+   *
+   * `LAYER` is the Blender-compatible layer/local space. Viewport coordinates
+   * are useful only while a page is live; document coordinates are the
+   * recommended persistent web representation because they survive scrolling.
+   */
+  enum CoordinateSpace {
+    COORDINATE_SPACE_LAYER_UNSPECIFIED: 0,
+    COORDINATE_SPACE_VIEWPORT_CSS_PIXELS: 1,
+    COORDINATE_SPACE_DOCUMENT_CSS_PIXELS: 2,
+  }
+
+  /**
+   * Host context needed to keep a stroke attached to a web document.
+   *
+   * `transform` maps the stroke point space into the target frame's document
+   * CSS-pixel space. It is authoritative and can encode canvas transforms,
+   * iframe offsets, page zoom, and device-pixel-ratio conversions. The other
+   * values record the sampling context for diagnostics and viewport-to-
+   * document conversion; renderers must not substitute current DPR/zoom for
+   * the saved transform.
+   */
+  model StrokeAnchor {
+    @field(1) coordinate_space: CoordinateSpace;
+    @field(2) document_id: string;
+    @field(3) frame_path: string;
+    @field(4) transform: Matrix4x4F32;
+    @field(5) scroll_offset: Vec2;
+    @field(6) device_pixel_ratio: float32;
+    @field(7) page_zoom: float32;
+  }
+
+  /**
    * Icon color tag for layer groups.
    *
    * C source: upbge-blender/makesdna/DNA_grease_pencil_types.h:142
@@ -383,7 +489,7 @@ namespace gpen.v1 {
    * 1, ..., COLOR_08 = 8). Wire values must NOT be mapped 1:1 to the C enum.
    */
   enum GroupColorTag {
-    GROUP_COLOR_TAG_NONE: 0,
+    GROUP_COLOR_TAG_NONE_UNSPECIFIED: 0,
     GROUP_COLOR_TAG_COLOR_01: 1,
     GROUP_COLOR_TAG_COLOR_02: 2,
     GROUP_COLOR_TAG_COLOR_03: 3,
@@ -402,7 +508,7 @@ namespace gpen.v1 {
    * GP_LAYER_TREE_LEAF / GP_LAYER_TREE_GROUP).
    */
   enum LayerTreeNodeKind {
-    LAYER_TREE_NODE_KIND_LAYER: 0,
+    LAYER_TREE_NODE_KIND_LAYER_UNSPECIFIED: 0,
     LAYER_TREE_NODE_KIND_GROUP: 1,
   }
 
@@ -422,7 +528,12 @@ namespace gpen.v1 {
    *   parent" (root), matching the current Zig sentinel — C uses a NULL
    *   `parent` pointer;
    * - the children list of groups is expressed as `LayerGroup.child_range`
-   *   (index range into `Gpen.nodes`).
+   *   (index range into `Gpen.child_indices`, an adjacency vector containing
+   *   immediate child node indices in C list order).
+   *
+   * A range directly into `Gpen.nodes` is insufficient for nested groups:
+   * descendants would interrupt the immediate-child list. The separate
+   * adjacency vector preserves both nesting and sibling order.
    */
   model LayerTreeNode {
     @field(1) name: string;
@@ -446,8 +557,9 @@ namespace gpen.v1 {
    * Compared to the old proto `Layer` message, `name` and `flags` are no
    * longer hand-duplicated: they are defined once in `LayerTreeNode` and
    * composed in via `model is`. C-only fields omitted: `frames_storage`
-   * (serialized as `frames`), `active_mask_index` (editor state), `runtime`
-   * pointer.
+   * (serialized as `frames`) and the `runtime` pointer. The editor's active
+   * mask selection is retained because the layer panel needs it to restore
+   * the editable document state.
    *
    * Note: the generated proto message is flattened (protobuf has no
    * inheritance): fields 1-6 come from `LayerTreeNode`, fields 7+ are local.
@@ -461,6 +573,28 @@ namespace gpen.v1 {
     @field(12) transform: Transform;
     @field(13) parent_inverse: Matrix4x4F32;
     @field(14) view_layer_name: string;
+    @field(15) active_mask_index: uint32;
+
+    /**
+     * Render pass index (legacy `bGPDlayer.pass_index`; the GP3 layer-domain
+     * attribute `"pass_index"`, written by
+     * grease_pencil_convert_legacy.cc:1104).
+     */
+    @field(16) pass_index: uint32;
+
+    /**
+     * Layer tint color (GP3 layer-domain attribute `"tint_color"`, applied to
+     * stroke and fill colors during evaluation, see grease_pencil.cc:2511).
+     * An alpha of 0 means "no tint".
+     */
+    @field(17) tint_color: Color4;
+
+    /**
+     * Radius offset added to every point radius of the layer's drawings
+     * (GP3 layer-domain attribute `"radius_offset"`, grease_pencil.cc:2495).
+     * A value of 0 means "no offset".
+     */
+    @field(18) radius_offset: float32;
   }
 
   /**
@@ -472,7 +606,8 @@ namespace gpen.v1 {
    *
    * Compared to the old proto `LayerTreeNode`, `child_range` and `color_tag`
    * live on the group only, matching the C layout (children ListBase,
-   * `color_tag`).
+   * `color_tag`). `child_range` addresses the owning `Gpen.child_indices`
+   * adjacency vector rather than the node array itself.
    *
    * Note: the generated proto message is flattened (protobuf has no
    * inheritance): fields 1-6 come from `LayerTreeNode`, fields 7+ are local.
@@ -482,15 +617,38 @@ namespace gpen.v1 {
     @field(8) color_tag: GroupColorTag;
   }
 
+  /** Material drawing mode (`MaterialGPencilStyle.mode`). */
+  enum MaterialStrokeMode {
+    MATERIAL_STROKE_MODE_LINE_UNSPECIFIED: 0,
+    MATERIAL_STROKE_MODE_DOT: 1,
+    MATERIAL_STROKE_MODE_SQUARE: 2,
+  }
+
+  /** Durable flags from `MaterialGPencilStyle.flag`. */
+  model MaterialFlags {
+    @field(1) hidden: boolean; // GP_MATERIAL_HIDE
+    @field(2) locked: boolean; // GP_MATERIAL_LOCKED
+    @field(3) hide_onion_skin: boolean; // GP_MATERIAL_HIDE_ONIONSKIN
+    @field(4) stroke_holdout: boolean; // GP_MATERIAL_IS_STROKE_HOLDOUT
+    @field(5) fill_holdout: boolean; // GP_MATERIAL_IS_FILL_HOLDOUT
+  }
+
   /**
    * One material slot of the grease pencil data-block.
    *
    * C source: upbge-blender/makesdna/DNA_grease_pencil_types.h:441 —
    * `GreasePencil.material_array` (array of `struct Material *` with
-   * `material_array_num` entries).
+   * `material_array_num` entries), and
+   * `makesdna/DNA_material_types.h:298` (`MaterialGPencilStyle`). The
+   * Material pointer itself is represented by this stable slot plus its
+   * durable drawing properties; runtime GPU/material pointers are omitted.
    */
   model MaterialSlot {
     @field(1) name: string;
+    @field(2) stroke_color: Color4;
+    @field(3) fill_color: Color4;
+    @field(4) mode: MaterialStrokeMode;
+    @field(5) flags: MaterialFlags;
   }
 
   /**
@@ -500,7 +658,7 @@ namespace gpen.v1 {
    * (`enum GreasePencilOnionSkinningMode : int8_t`).
    */
   enum OnionSkinningMode {
-    ONION_SKINNING_MODE_ABSOLUTE: 0,
+    ONION_SKINNING_MODE_ABSOLUTE_UNSPECIFIED: 0,
     ONION_SKINNING_MODE_RELATIVE: 1,
     ONION_SKINNING_MODE_SELECTED: 2,
   }
@@ -565,6 +723,51 @@ namespace gpen.v1 {
   }
 
   /**
+   * A persisted workspace panel entry.
+   *
+   * C sources: upbge-blender/makesdna/DNA_screen_types.h:250 (`Panel`),
+   * DNA_screen_types.h:825 (`ARegion.regiontype`), and
+   * DNA_workspace_types.h:69 (`bToolRef`). Intrusive list links, PanelType,
+   * layout pointers, runtime data, and geometry caches are intentionally
+   * omitted; `id` is the stable host identifier used to rebuild the panel.
+   */
+  model PanelUi {
+    @field(1) id: string; // Panel::panelname, DNA_screen_types.h:259
+    @field(2) space_type: int32; // ScrArea::spacetype, DNA_screen_types.h:632
+    @field(3) region_id: int32; // ARegion::regiontype, DNA_screen_types.h:825
+    @field(4) tool_ref: ToolReference; // bToolRef, DNA_workspace_types.h:69
+    @field(5) collapsible: boolean; // Panel UI capability, DNA_screen_types.h:250
+    @field(6) expanded: boolean; // Panel::flag / PNL_CLOSED, DNA_screen_types.h:220
+  }
+
+  /**
+   * Rebuildable workspace/UI state stored as part of Gpen.
+   *
+   * C sources: upbge-blender/makesdna/DNA_workspace_types.h:151 (`WorkSpace`),
+   * DNA_windowmanager_types.h:166 (`wmWindow`), DNA_screen_types.h:95
+   * (`bScreen`), DNA_screen_types.h:610 (`ScrArea`), and
+   * DNA_view3d_types.h:458 (`RegionView3D`). Lists, pointers, PanelType,
+   * IDProperty, window handles, generated matrices, and runtime caches are not
+   * serialized. `layout` is an opaque, versioned host snapshot (for example a
+   * Dockview layout JSON); the protocol does not interpret its DOM structure.
+   */
+  model WorkspaceUi {
+    @field(1) name: string; // WorkSpaceLayout::name, DNA_workspace_types.h:133
+    /** Space_ID value; 0 EMPTY, 1 VIEW3D, 2 GRAPH, 3 OUTLINER, 4 PROPERTIES,
+     * 5 FILE, 6 IMAGE, 7 INFO, 8 SEQ, 9 TEXT, 12 ACTION, 13 NLA, 16 NODE,
+     * 18 CONSOLE, 19 USERPREF, 20 CLIP, 21 TOPBAR, 22 STATUSBAR, 23
+     * SPREADSHEET, 24 PROJECT; values follow DNA_space_enums.h:1152. */
+    @field(2) active_space_type: int32;
+    @field(3) active_tool_ref: ToolReference; // bToolRef, DNA_workspace_types.h:69
+    @field(4) panels: PanelUi[]; // bScreen/ARegion/Panel, DNA_screen_types.h:95-250
+    @field(5) layout: string; // WorkSpaceLayout/bScreen snapshot, DNA_workspace_types.h:127, DNA_screen_types.h:95
+    @field(6) layout_version: uint32; // host snapshot version, WorkSpaceLayout/bScreen: DNA_workspace_types.h:127, DNA_screen_types.h:95
+    @field(7) active_frame: int32; // active timeline context, wmWindow/Scene context: DNA_windowmanager_types.h:166
+    @field(8) viewport_zoom: float32; // RegionView3D::dist/camzoom, DNA_view3d_types.h:515-523
+    @field(9) viewport_pan: Vec2; // 2D host projection of RegionView3D::ofs[3], DNA_view3d_types.h:521
+  }
+
+  /**
    * The grease pencil data-block — saved file.
    *
    * C source: upbge-blender/makesdna/DNA_grease_pencil_types.h:441
@@ -574,7 +777,7 @@ namespace gpen.v1 {
    * splits it into dense arrays: `nodes` (tree structure, both node kinds),
    * `layers` (leaf payloads) and `groups` (group payloads), cross-referenced
    * by `LayerTreeNode.item_index` / `parent_index` and
-   * `LayerGroup.child_range`.
+   * `LayerGroup.child_range` + `child_indices`.
    *
    * C-only fields omitted: `id`, `adt`, `layers_data_legacy`,
    * `attribute_storage`, `vertex_group_names`, `runtime`.
@@ -591,5 +794,16 @@ namespace gpen.v1 {
 
     @field(7) onion_skinning_settings: OnionSkinningSettings;
     @field(8) flags: GpenFlags;
+
+    /**
+     * Immediate child node indices, concatenated in each group's C list
+     * order. A group's `child_range` indexes this vector.
+     */
+    @field(9) child_indices: uint32[];
+
+    /** Toolbar/session preferences are persisted with the document/workspace. */
+    @field(10) toolbar_state?: ToolbarState; // WorkSpace::tools / bToolRef, DNA_workspace_types.h:159
+    /** Rebuildable workspace and panel state; runtime UI caches are excluded. */
+    @field(11) workspace_ui?: WorkspaceUi; // WorkSpace/WorkSpaceLayout, DNA_workspace_types.h:127-151
   }
 }

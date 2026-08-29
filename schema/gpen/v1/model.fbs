@@ -2,38 +2,68 @@
 
 namespace gpen.v1;
 
+enum PointerType : int {
+  POINTER_TYPE_UNKNOWN_UNSPECIFIED = 0,
+  POINTER_TYPE_MOUSE = 1,
+  POINTER_TYPE_PEN = 2,
+  POINTER_TYPE_TOUCH = 3,
+  POINTER_TYPE_ERASER = 4,
+}
+
+enum BezierHandleType : int {
+  BEZIER_HANDLE_TYPE_FREE_UNSPECIFIED = 0,
+  BEZIER_HANDLE_TYPE_AUTO = 1,
+  BEZIER_HANDLE_TYPE_VECTOR = 2,
+  BEZIER_HANDLE_TYPE_ALIGN = 3,
+}
+
 enum CurveType : int {
-  CURVE_TYPE_CATMULL_ROM = 0,
+  CURVE_TYPE_CATMULL_ROM_UNSPECIFIED = 0,
   CURVE_TYPE_POLY = 1,
   CURVE_TYPE_BEZIER = 2,
   CURVE_TYPE_NURBS = 3,
 }
 
 enum StrokeCapType : int {
-  STROKE_CAP_TYPE_ROUND = 0,
+  STROKE_CAP_TYPE_ROUND_UNSPECIFIED = 0,
   STROKE_CAP_TYPE_FLAT = 1,
 }
 
+enum CoordinateSpace : int {
+  COORDINATE_SPACE_LAYER_UNSPECIFIED = 0,
+  COORDINATE_SPACE_VIEWPORT_CSS_PIXELS = 1,
+  COORDINATE_SPACE_DOCUMENT_CSS_PIXELS = 2,
+}
+
+enum NurbsKnotMode : int {
+  NURBS_KNOT_MODE_NORMAL_UNSPECIFIED = 0,
+  NURBS_KNOT_MODE_ENDPOINT = 1,
+  NURBS_KNOT_MODE_BEZIER = 2,
+  NURBS_KNOT_MODE_ENDPOINT_BEZIER = 3,
+  NURBS_KNOT_MODE_CUSTOM = 4,
+}
+
 enum DrawingType : int {
-  GP_DRAWING = 0,
-  GP_DRAWING_REFERENCE = 1,
+  DRAWING_TYPE_GP_DRAWING_UNSPECIFIED = 0,
+  DRAWING_TYPE_GP_DRAWING_REFERENCE = 1,
 }
 
 enum KeyframeType : int {
-  KEYFRAME_TYPE_KEYFRAME = 0,
+  KEYFRAME_TYPE_KEYFRAME_UNSPECIFIED = 0,
   KEYFRAME_TYPE_EXTREME = 1,
   KEYFRAME_TYPE_BREAKDOWN = 2,
   KEYFRAME_TYPE_JITTER = 3,
   KEYFRAME_TYPE_MOVE_HOLD = 4,
+  KEYFRAME_TYPE_GENERATED = 5,
 }
 
 enum LayerTreeNodeKind : int {
-  LAYER_TREE_NODE_KIND_LAYER = 0,
+  LAYER_TREE_NODE_KIND_LAYER_UNSPECIFIED = 0,
   LAYER_TREE_NODE_KIND_GROUP = 1,
 }
 
 enum LayerBlendMode : int {
-  LAYER_BLEND_MODE_NONE = 0,
+  LAYER_BLEND_MODE_NONE_UNSPECIFIED = 0,
   LAYER_BLEND_MODE_HARDLIGHT = 1,
   LAYER_BLEND_MODE_ADD = 2,
   LAYER_BLEND_MODE_SUBTRACT = 3,
@@ -42,7 +72,7 @@ enum LayerBlendMode : int {
 }
 
 enum GroupColorTag : int {
-  GROUP_COLOR_TAG_NONE = 0,
+  GROUP_COLOR_TAG_NONE_UNSPECIFIED = 0,
   GROUP_COLOR_TAG_COLOR_01 = 1,
   GROUP_COLOR_TAG_COLOR_02 = 2,
   GROUP_COLOR_TAG_COLOR_03 = 3,
@@ -53,20 +83,58 @@ enum GroupColorTag : int {
   GROUP_COLOR_TAG_COLOR_08 = 8,
 }
 
+enum MaterialStrokeMode : int {
+  MATERIAL_STROKE_MODE_LINE_UNSPECIFIED = 0,
+  MATERIAL_STROKE_MODE_DOT = 1,
+  MATERIAL_STROKE_MODE_SQUARE = 2,
+}
+
 enum OnionSkinningMode : int {
-  ONION_SKINNING_MODE_ABSOLUTE = 0,
+  ONION_SKINNING_MODE_ABSOLUTE_UNSPECIFIED = 0,
   ONION_SKINNING_MODE_RELATIVE = 1,
   ONION_SKINNING_MODE_SELECTED = 2,
 }
 
-enum KeyMapModifierMatch : int {
-  KEY_MAP_MODIFIER_MATCH_NOTHING = 0,
-  KEY_MAP_MODIFIER_MATCH_HELD = 1,
-  KEY_MAP_MODIFIER_MATCH_ANY = 2,
+enum ToolbarToolKind : int {
+  TOOLBAR_TOOL_KIND_INTERACTION_UNSPECIFIED = 0,
+  TOOLBAR_TOOL_KIND_DRAW = 1,
+  TOOLBAR_TOOL_KIND_ERASER = 2,
+  TOOLBAR_TOOL_KIND_LASSO = 3,
+  TOOLBAR_TOOL_KIND_LAYER_PANEL = 4,
+}
+
+enum BrushSizeUnit : int {
+  BRUSH_SIZE_UNIT_CSS_PIXELS_UNSPECIFIED = 0,
+  BRUSH_SIZE_UNIT_BLENDER_UNITS = 1,
+}
+
+enum GpencilVertexMode : int {
+  GPENCIL_VERTEX_MODE_UNSPECIFIED = 0,
+  GPENCIL_VERTEX_MODE_STROKE = 1,
+  GPENCIL_VERTEX_MODE_FILL = 2,
+  GPENCIL_VERTEX_MODE_BOTH = 3,
+}
+
+enum EraserMode : int {
+  ERASER_MODE_SOFT_UNSPECIFIED = 0,
+  ERASER_MODE_HARD = 1,
+  ERASER_MODE_STROKE = 2,
+}
+
+enum EraserTarget : int {
+  ERASER_TARGET_STROKE_UNSPECIFIED = 0,
+  ERASER_TARGET_POINT = 1,
+}
+
+enum LassoSelectMode : int {
+  LASSO_SELECT_MODE_SET_UNSPECIFIED = 0,
+  LASSO_SELECT_MODE_ADD = 1,
+  LASSO_SELECT_MODE_SUBTRACT = 2,
+  LASSO_SELECT_MODE_INTERSECT = 3,
 }
 
 enum KeyMapEventValue : int {
-  KEY_MAP_EVENT_VALUE_NOTHING = 0,
+  KEY_MAP_EVENT_VALUE_NOTHING_UNSPECIFIED = 0,
   KEY_MAP_EVENT_VALUE_PRESS = 1,
   KEY_MAP_EVENT_VALUE_RELEASE = 2,
   KEY_MAP_EVENT_VALUE_CLICK = 3,
@@ -88,12 +156,23 @@ enum KeyMapEventDirection : int {
   KEY_MAP_EVENT_DIRECTION_ANY = 9,
 }
 
+enum KeyMapModifierMatch : int {
+  KEY_MAP_MODIFIER_MATCH_NOTHING_UNSPECIFIED = 0,
+  KEY_MAP_MODIFIER_MATCH_HELD = 1,
+  KEY_MAP_MODIFIER_MATCH_ANY = 2,
+}
+
 enum KeyMapItemMapType : int {
-  KEY_MAP_ITEM_MAP_TYPE_KEYBOARD = 0,
+  KEY_MAP_ITEM_MAP_TYPE_KEYBOARD_UNSPECIFIED = 0,
   KEY_MAP_ITEM_MAP_TYPE_MOUSE = 1,
   KEY_MAP_ITEM_MAP_TYPE_TEXTINPUT = 3,
   KEY_MAP_ITEM_MAP_TYPE_TIMER = 4,
   KEY_MAP_ITEM_MAP_TYPE_NDOF = 5,
+}
+
+table Vec2 {
+  x:float (id: 0);
+  y:float (id: 1);
 }
 
 table Vec3 {
@@ -131,6 +210,16 @@ table Point {
   rotation:float (id: 7);
   vertex_color:Color4 (id: 8);
   flags:PointFlags (id: 9);
+  tilt:Vec2 (id: 10);
+  twist:float (id: 11);
+  pointer_type:PointerType (id: 12);
+  timestamp:double (id: 13);
+  miter_angle:float (id: 14);
+  handle_left:Vec3 (id: 15);
+  handle_right:Vec3 (id: 16);
+  handle_type_left:BezierHandleType (id: 17);
+  handle_type_right:BezierHandleType (id: 18);
+  nurbs_weight:float (id: 19);
 }
 
 table StrokeFlags {
@@ -138,6 +227,20 @@ table StrokeFlags {
   selected:bool (id: 1);
   hidden:bool (id: 2);
   fill_visible:bool (id: 3);
+}
+
+table Matrix4x4F32 {
+  elements:[float] (id: 0);
+}
+
+table StrokeAnchor {
+  coordinate_space:CoordinateSpace (id: 0);
+  document_id:string (id: 1);
+  frame_path:string (id: 2);
+  transform:Matrix4x4F32 (id: 3);
+  scroll_offset:Vec2 (id: 4);
+  device_pixel_ratio:float (id: 5);
+  page_zoom:float (id: 6);
 }
 
 table Stroke {
@@ -150,6 +253,20 @@ table Stroke {
   fill_color:Color4 (id: 6);
   fill_id:uint (id: 7);
   flags:StrokeFlags (id: 8);
+  id:string (id: 9);
+  init_time:double (id: 10);
+  fill_opacity:float (id: 11);
+  aspect_ratio:float (id: 12);
+  u_scale:float (id: 13);
+  uv_rotation:float (id: 14);
+  uv_translation:Vec2 (id: 15);
+  uv_scale:Vec2 (id: 16);
+  u_translation:float (id: 17);
+  anchor:StrokeAnchor (id: 18);
+  resolution:uint (id: 19);
+  nurbs_order:uint (id: 20);
+  nurbs_knot_mode:NurbsKnotMode (id: 21);
+  custom_knots:[float] (id: 22);
 }
 
 table DrawingBase {
@@ -181,6 +298,7 @@ table Frame {
   drawing_index:uint (id: 1);
   type:KeyframeType (id: 2);
   flags:FrameFlags (id: 3);
+  is_end:bool (id: 4);
 }
 
 table LayerMaskFlags {
@@ -217,10 +335,6 @@ table Transform {
   scale:Vec3 (id: 2);
 }
 
-table Matrix4x4F32 {
-  elements:[float] (id: 0);
-}
-
 table LayerTreeNode {
   name:string (id: 0);
   type:LayerTreeNodeKind (id: 1);
@@ -245,6 +359,10 @@ table Layer {
   transform:Transform (id: 11);
   parent_inverse:Matrix4x4F32 (id: 12);
   view_layer_name:string (id: 13);
+  active_mask_index:uint (id: 14);
+  pass_index:uint (id: 15);
+  tint_color:Color4 (id: 16);
+  radius_offset:float (id: 17);
 }
 
 table LayerGroup {
@@ -258,8 +376,20 @@ table LayerGroup {
   color_tag:GroupColorTag (id: 7);
 }
 
+table MaterialFlags {
+  hidden:bool (id: 0);
+  locked:bool (id: 1);
+  hide_onion_skin:bool (id: 2);
+  stroke_holdout:bool (id: 3);
+  fill_holdout:bool (id: 4);
+}
+
 table MaterialSlot {
   name:string (id: 0);
+  stroke_color:Color4 (id: 1);
+  fill_color:Color4 (id: 2);
+  mode:MaterialStrokeMode (id: 3);
+  flags:MaterialFlags (id: 4);
 }
 
 table OnionSkinningFlags {
@@ -293,23 +423,119 @@ table GpenFlags {
   stroke_order_3d:bool (id: 2);
 }
 
-table Gpen {
-  drawings:[DrawingSlot] (id: 0);
-  nodes:[LayerTreeNode] (id: 1);
-  layers:[Layer] (id: 2);
-  groups:[LayerGroup] (id: 3);
-  materials:[MaterialSlot] (id: 4);
-  active_node_index:uint (id: 5);
-  onion_skinning_settings:OnionSkinningSettings (id: 6);
-  flags:GpenFlags (id: 7);
+table ToolReference {
+  idname:string (id: 0);
+  idname_fallback:string (id: 1);
+  idname_pending:string (id: 2);
+  space_type:int (id: 3);
+  mode:int (id: 4);
 }
 
-table KeyMapItemFlags {
-  inactive:bool (id: 0);
-  expanded:bool (id: 1);
-  user_modified:bool (id: 2);
-  update:bool (id: 3);
-  repeat_ignore:bool (id: 4);
+table PanelUi {
+  id:string (id: 0);
+  space_type:int (id: 1);
+  region_id:int (id: 2);
+  tool_ref:ToolReference (id: 3);
+  collapsible:bool (id: 4);
+  expanded:bool (id: 5);
+}
+
+table WorkspaceUi {
+  name:string (id: 0);
+  active_space_type:int (id: 1);
+  active_tool_ref:ToolReference (id: 2);
+  panels:[PanelUi] (id: 3);
+  layout:string (id: 4);
+  layout_version:uint (id: 5);
+  active_frame:int (id: 6);
+  viewport_zoom:float (id: 7);
+  viewport_pan:Vec2 (id: 8);
+}
+
+table ToolbarTool {
+  id:string (id: 0);
+  kind:ToolbarToolKind (id: 1);
+  reference:ToolReference (id: 2);
+  label:string (id: 3);
+  tooltip:string (id: 4);
+  icon:string (id: 5);
+  enabled:bool (id: 6);
+  keymap_id:string (id: 7);
+}
+
+table PressureCurvePoint {
+  input:float (id: 0);
+  output:float (id: 1);
+}
+
+table PressureMapping {
+  radius:[PressureCurvePoint] (id: 0);
+  opacity:[PressureCurvePoint] (id: 1);
+}
+
+table GpencilBrushFlags {
+  use_pressure:bool (id: 0);
+  use_strength_pressure:bool (id: 1);
+  use_jitter_pressure:bool (id: 2);
+  stabilize_mouse:bool (id: 3);
+  group_settings:bool (id: 4);
+  group_random:bool (id: 5);
+  material_pinned:bool (id: 6);
+  trim_stroke:bool (id: 7);
+  outline_stroke:bool (id: 8);
+  use_stroke:bool (id: 9);
+  use_fill:bool (id: 10);
+}
+
+table BrushSettings {
+  size:float (id: 0);
+  size_unit:BrushSizeUnit (id: 1);
+  color:Color4 (id: 2);
+  strength:float (id: 3);
+  pressure_mapping:PressureMapping (id: 4);
+  input_samples:uint (id: 5);
+  spacing:float (id: 6);
+  smooth_stroke_factor:float (id: 7);
+  size_min:float (id: 8);
+  size_max:float (id: 9);
+  preset_id:string (id: 10);
+  draw_smooth_factor:float (id: 11);
+  draw_smooth_levels:uint (id: 12);
+  draw_subdivide:uint (id: 13);
+  jitter:float (id: 14);
+  draw_angle:float (id: 15);
+  draw_angle_factor:float (id: 16);
+  hardness:float (id: 17);
+  aspect_ratio:Vec2 (id: 18);
+  uv_random:float (id: 19);
+  caps_type:StrokeCapType (id: 20);
+  curve_type:CurveType (id: 21);
+  simplify_px:float (id: 22);
+  vertex_mode:GpencilVertexMode (id: 23);
+  flags:GpencilBrushFlags (id: 24);
+  draw_strength:float (id: 25);
+}
+
+table EraserFlags {
+  occlude:bool (id: 0);
+  keep_caps:bool (id: 1);
+  active_layer_only:bool (id: 2);
+}
+
+table EraserSettings {
+  size:float (id: 0);
+  size_unit:BrushSizeUnit (id: 1);
+  strength:float (id: 2);
+  mode:EraserMode (id: 3);
+  target:EraserTarget (id: 4);
+  strength_factor:float (id: 5);
+  thickness_factor:float (id: 6);
+  flags:EraserFlags (id: 7);
+}
+
+table LassoSettings {
+  enabled:bool (id: 0);
+  mode:LassoSelectMode (id: 1);
 }
 
 table KeyMapModifiers {
@@ -318,6 +544,14 @@ table KeyMapModifiers {
   alt:KeyMapModifierMatch (id: 2);
   oskey:KeyMapModifierMatch (id: 3);
   hyper:KeyMapModifierMatch (id: 4);
+}
+
+table KeyMapItemFlags {
+  inactive:bool (id: 0);
+  expanded:bool (id: 1);
+  user_modified:bool (id: 2);
+  update:bool (id: 3);
+  repeat_ignore:bool (id: 4);
 }
 
 table KeyMapItem {
@@ -359,6 +593,43 @@ table KeyMap {
   owner_id:string (id: 5);
   flags:KeyMapFlags (id: 6);
   last_item_id:int (id: 7);
+}
+
+table ToolbarWorkspaceState {
+  workspace_name:string (id: 0);
+  active_tool_ref:ToolReference (id: 1);
+  last_brush_preset_id:string (id: 2);
+  eraser_size:float (id: 3);
+  eraser_strength:float (id: 4);
+  eraser_mode:EraserMode (id: 5);
+  eraser_target:EraserTarget (id: 6);
+  tool_slots:[ToolbarTool] (id: 7);
+}
+
+table ToolbarState {
+  tools:[ToolbarTool] (id: 0);
+  active_tool_id:string (id: 1);
+  brush:BrushSettings (id: 2);
+  eraser:EraserSettings (id: 3);
+  lasso:LassoSettings (id: 4);
+  keymaps:[KeyMap] (id: 5);
+  workspace_states:[ToolbarWorkspaceState] (id: 6);
+  active_workspace_name:string (id: 7);
+  recent_brush_preset_ids:[string] (id: 8);
+}
+
+table Gpen {
+  drawings:[DrawingSlot] (id: 0);
+  nodes:[LayerTreeNode] (id: 1);
+  layers:[Layer] (id: 2);
+  groups:[LayerGroup] (id: 3);
+  materials:[MaterialSlot] (id: 4);
+  active_node_index:uint (id: 5);
+  onion_skinning_settings:OnionSkinningSettings (id: 6);
+  flags:GpenFlags (id: 7);
+  child_indices:[uint] (id: 8);
+  toolbar_state:ToolbarState (id: 9);
+  workspace_ui:WorkspaceUi (id: 10);
 }
 
 root_type Gpen;

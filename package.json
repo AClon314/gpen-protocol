@@ -3,18 +3,26 @@
   "version": "0.1.0",
   "type": "module",
   "private": true,
+  "exports": {
+    ".": "./main.tsp",
+    "./flatbuffers": "./generated/flatbuffers/gpen/v1.ts",
+    "./flatbuffers/*": "./generated/flatbuffers/*"
+  },
   "dependencies": {
-    "@typespec/compiler": "^1.15.0",
-    "@typespec/protobuf": "^0.85.0"
+    "flatbuffers": "25.9.23"
   },
   "scripts": {
-    "build": "npm run build:proto && npm run build:fbs",
+    "build": "npm run build:proto && npm run build:fbs && npm run build:ts && npm run build:fixtures",
     "build:proto": "tsp compile .",
     "build:fbs": "node scripts/build-fbs.mjs",
-    "check": "npm run build && buf lint protocol/gpen/v1.proto"
+    "build:ts": "node scripts/build-ts.mjs",
+    "build:fixtures": "node scripts/build-fixtures.mjs",
+    "check": "npm run build && buf lint protocol"
   },
   "packageManager": "npm@12.0.2+sha512.b885e890b9418fa1693544d05f53e64f9a73ec194837d4258b15fecdd692347b1dd2a517b1b0cbaf9d31cd8e92c3b70956bd2ecc72833a57b4b3098f5bfa7943",
   "devDependencies": {
-    "flatc-wasm": "^26.1.32"
+    "@typespec/compiler": "^1.15.0",
+    "@typespec/protobuf": "^0.85.0",
+    "flatc-wasm": "26.1.32"
   }
 }

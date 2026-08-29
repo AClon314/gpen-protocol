@@ -4,6 +4,15 @@ syntax = "proto3";
 
 package gpen.v1;
 
+// Vector of two floats.
+// 
+// C source: upbge-blender/blenlib/BLI_math_vector_types.hh (`float2`).
+// It is also used for tablet tilt and 2D document/viewport offsets.
+message Vec2 {
+  float x = 1;
+  float y = 2;
+}
+
 // Vector of three floats.
 // 
 // C source: upbge-blender/makesdna/DNA_vec_types.h:39 (`struct vec3f`).
@@ -13,7 +22,10 @@ message Vec3 {
   float z = 3;
 }
 
-// RGBA color.
+// RGBA color in non-premultiplied scene-linear components, each normally
+// in the [0, 1] range. Browser adapters convert CSS/sRGB picker values at
+// the boundary; they must not silently mix sRGB and Blender scene-linear
+// values.
 // 
 // C source: upbge-blender/blenlib/BLI_color_types.hh:217. Blender has no
 // plain `Color4` struct; the closest equivalents are the `ColorRGBA`
@@ -49,12 +61,40 @@ message PointFlags {
   bool filled = 3;
 }
 
+// Input device type recorded with a point sample.
+// 
+// Blender exposes tablet state through `wmTabletData`; browser hosts also
+// need the DOM `PointerEvent.pointerType` value. The enum is normalized so
+// the protocol does not depend on Blender event-number constants.
+enum PointerType {
+  POINTER_TYPE_UNKNOWN_UNSPECIFIED = 0;
+  POINTER_TYPE_MOUSE = 1;
+  POINTER_TYPE_PEN = 2;
+  POINTER_TYPE_TOUCH = 3;
+  POINTER_TYPE_ERASER = 4;
+}
+
+// Bezier handle type (`HandleType` in DNA_curves_types.h).
+enum BezierHandleType {
+  BEZIER_HANDLE_TYPE_FREE_UNSPECIFIED = 0;
+  BEZIER_HANDLE_TYPE_AUTO = 1;
+  BEZIER_HANDLE_TYPE_VECTOR = 2;
+  BEZIER_HANDLE_TYPE_ALIGN = 3;
+}
+
 // A stroke point.
 // 
 // C source: upbge-blender/makesdna/DNA_gpencil_legacy_types.h:308
 // (`struct bGPDspoint`), normalized against the modern grease-pencil
-// CurvesGeometry attributes (radius, opacity, vertex_color). See
-// docs/proto-boundary.md.
+// CurvesGeometry attributes (radius, opacity, vertex_color, tilt). `tilt`
+// uses DOM-compatible degrees for its x/y axes and `twist` uses degrees
+// clockwise from the pen's reference direction. Blender adapters convert
+// `wmTabletData.tilt` to these units. Bezier handle positions/types and
+// NURBS weights are included so the advertised `CurveType` values do not
+// lose their control geometry. `time` remains Blender's relative
+// seconds-from-stroke-start value. `timestamp` is a source timestamp in
+// milliseconds (DOM `PointerEvent.timeStamp` compatible); zero means that
+// the source did not provide one.
 message Point {
   float x = 1;
   float y = 2;
@@ -66,14 +106,25 @@ message Point {
   float rotation = 8;
   Color4 vertex_color = 9;
   PointFlags flags = 10;
+  Vec2 tilt = 11;
+  float twist = 12;
+  PointerType pointer_type = 13;
+  double timestamp = 14;
+  float miter_angle = 15;
+  Vec3 handle_left = 16;
+  Vec3 handle_right = 17;
+  BezierHandleType handle_type_left = 18;
+  BezierHandleType handle_type_right = 19;
+  float nurbs_weight = 20;
 }
 
 // Stroke flags.
 // 
 // C source: upbge-blender/makesdna/DNA_gpencil_legacy_types.h:71
 // (`enum eGPDstroke_Flag`). `cyclic` maps to GP_STROKE_CYCLIC (1 << 7) and
-// `selected` to GP_STROKE_SELECT (1 << 3); `hidden` and `fill_visible` are
-// normalized flags without a direct C bit.
+// `selected` to GP_STROKE_SELECT (1 << 3). `hidden` maps to the modern
+// `hide_stroke` curve attribute; `fill_visible` is the normalized inverse
+// of legacy `GP_STROKE_NOFILL` and has no single modern bit.
 message StrokeFlags {
   bool cyclic = 1;
   bool selected = 2;
@@ -86,7 +137,7 @@ message StrokeFlags {
 // C source: upbge-blender/makesdna/DNA_curves_types.h:29
 // (`enum CurveType : int8_t`).
 enum CurveType {
-  CURVE_TYPE_CATMULL_ROM = 0;
+  CURVE_TYPE_CATMULL_ROM_UNSPECIFIED = 0;
   CURVE_TYPE_POLY = 1;
   CURVE_TYPE_BEZIER = 2;
   CURVE_TYPE_NURBS = 3;
@@ -99,8 +150,56 @@ enum CurveType {
 // GP_STROKE_CAP_FLAT; legacy `eGPDstroke_Caps` at
 // DNA_gpencil_legacy_types.h:104).
 enum StrokeCapType {
-  STROKE_CAP_TYPE_ROUND = 0;
+  STROKE_CAP_TYPE_ROUND_UNSPECIFIED = 0;
   STROKE_CAP_TYPE_FLAT = 1;
+}
+
+// Coordinate space used by a browser-attached stroke.
+// 
+// `LAYER` is the Blender-compatible layer/local space. Viewport coordinates
+// are useful only while a page is live; document coordinates are the
+// recommended persistent web representation because they survive scrolling.
+enum CoordinateSpace {
+  COORDINATE_SPACE_LAYER_UNSPECIFIED = 0;
+  COORDINATE_SPACE_VIEWPORT_CSS_PIXELS = 1;
+  COORDINATE_SPACE_DOCUMENT_CSS_PIXELS = 2;
+}
+
+// Row-major matrix with exactly 16 elements.
+// 
+// C source: upbge-blender/makesdna/DNA_vec_types.h:60 (`struct mat4x4f`,
+// `float value[4][4]`, row-major). Used for
+// `GreasePencilLayer.parentinv[4][4]`: the inverse of the parent at
+// parenting time ("keep transform").
+message Matrix4x4F32 {
+  repeated float elements = 1;
+}
+
+// Host context needed to keep a stroke attached to a web document.
+// 
+// `transform` maps the stroke point space into the target frame's document
+// CSS-pixel space. It is authoritative and can encode canvas transforms,
+// iframe offsets, page zoom, and device-pixel-ratio conversions. The other
+// values record the sampling context for diagnostics and viewport-to-
+// document conversion; renderers must not substitute current DPR/zoom for
+// the saved transform.
+message StrokeAnchor {
+  CoordinateSpace coordinate_space = 1;
+  string document_id = 2;
+  string frame_path = 3;
+  Matrix4x4F32 transform = 4;
+  Vec2 scroll_offset = 5;
+  float device_pixel_ratio = 6;
+  float page_zoom = 7;
+}
+
+// NURBS knot-vector construction mode (`KnotsMode` in DNA_curves_types.h).
+enum NurbsKnotMode {
+  NURBS_KNOT_MODE_NORMAL_UNSPECIFIED = 0;
+  NURBS_KNOT_MODE_ENDPOINT = 1;
+  NURBS_KNOT_MODE_BEZIER = 2;
+  NURBS_KNOT_MODE_ENDPOINT_BEZIER = 3;
+  NURBS_KNOT_MODE_CUSTOM = 4;
 }
 
 // A stroke: the simplified version of the curve drawn by the user in one
@@ -108,11 +207,17 @@ enum StrokeCapType {
 // 
 // C source: upbge-blender/makesdna/DNA_gpencil_legacy_types.h:458
 // (`struct bGPDstroke`), normalized against the modern grease-pencil
-// CurvesGeometry attributes (`softness`, `fill_id`). See
-// docs/proto-boundary.md.
+// CurvesGeometry curve attributes. `id` is a stable host-generated ID for
+// incremental rendering, undo/redo, and storage; it is not Blender's
+// render-only stroke index.
 // 
 // C field mapping: material_index = mat_nr, start_cap/end_cap = caps[2],
-// fill_color = vert_color_fill[4], fill_id = "fill_id" curve attribute.
+// fill_color = vert_color_fill[4], fill_id = "fill_id" curve attribute,
+// init_time = inittime. `softness` is the normalized inverse of legacy
+// `bGPDstroke.hardness` (the GP3 conversion writes 1 - hardness, see
+// grease_pencil_convert_legacy.cc:884). The UV/aspect fields and explicit
+// Bezier/NURBS controls retain durable legacy and modern curve attributes
+// without serializing Blender caches.
 message Stroke {
   repeated Point points = 1;
   CurveType curve_type = 2;
@@ -123,6 +228,20 @@ message Stroke {
   Color4 fill_color = 7;
   uint32 fill_id = 8;
   StrokeFlags flags = 9;
+  string id = 10;
+  double init_time = 11;
+  float fill_opacity = 12;
+  float aspect_ratio = 13;
+  float u_scale = 14;
+  float uv_rotation = 15;
+  Vec2 uv_translation = 16;
+  Vec2 uv_scale = 17;
+  float u_translation = 18;
+  StrokeAnchor anchor = 19;
+  uint32 resolution = 20;
+  uint32 nurbs_order = 21;
+  NurbsKnotMode nurbs_knot_mode = 22;
+  repeated float custom_knots = 23;
 }
 
 // Type of drawing data (`GreasePencilDrawingBase.type`).
@@ -130,8 +249,8 @@ message Stroke {
 // C source: upbge-blender/makesdna/DNA_grease_pencil_types.h:64
 // (`enum GreasePencilDrawingType : int8_t`).
 enum DrawingType {
-  GP_DRAWING = 0;
-  GP_DRAWING_REFERENCE = 1;
+  DRAWING_TYPE_GP_DRAWING_UNSPECIFIED = 0;
+  DRAWING_TYPE_GP_DRAWING_REFERENCE = 1;
 }
 
 // Base class for drawings and drawing references, mirroring
@@ -169,6 +288,9 @@ message Drawing {
 // `GreasePencilDrawingBase`). If the referenced data-block has multiple
 // drawings, this reference covers all of them sequentially (see the note
 // on `GreasePencilLayer->frames()` in C).
+// 
+// `id_reference` is a stable host/data-block ID assigned by the adapter. It
+// is not the C `GreasePencil *` pointer value.
 message DrawingReference {
   DrawingType type = 1;
   uint64 id_reference = 2;
@@ -203,16 +325,15 @@ message FrameFlags {
 // Keyframe type, used to render different colored keys.
 // 
 // C source: upbge-blender/makesdna/DNA_curve_enums.h:229
-// (`enum eBezTriple_KeyframeType : char`).
-// 
-// Note: C also defines BEZT_KEYTYPE_GENERATED = 5 (a key set by automatic
-// helper tools); it is not part of the current serialization contract.
+// (`enum eBezTriple_KeyframeType : char`). All six C values are covered;
+// BEZT_KEYTYPE_GENERATED (5) is a key set by automatic helper tools.
 enum KeyframeType {
-  KEYFRAME_TYPE_KEYFRAME = 0;
+  KEYFRAME_TYPE_KEYFRAME_UNSPECIFIED = 0;
   KEYFRAME_TYPE_EXTREME = 1;
   KEYFRAME_TYPE_BREAKDOWN = 2;
   KEYFRAME_TYPE_JITTER = 3;
   KEYFRAME_TYPE_MOVE_HOLD = 4;
+  KEYFRAME_TYPE_GENERATED = 5;
 }
 
 // A single keyframe in the timeline; references a drawing by index into
@@ -230,6 +351,8 @@ message Frame {
   uint32 drawing_index = 2;
   KeyframeType type = 3;
   FrameFlags flags = 4;
+  // True for Blender's `GreasePencilFrame::end()` / drawing index -1.
+  bool is_end = 5;
 }
 
 // Layer mask flags.
@@ -292,23 +415,13 @@ message Transform {
   Vec3 scale = 3;
 }
 
-// Row-major matrix with exactly 16 elements.
-// 
-// C source: upbge-blender/makesdna/DNA_vec_types.h:60 (`struct mat4x4f`,
-// `float value[4][4]`, row-major). Used for
-// `GreasePencilLayer.parentinv[4][4]`: the inverse of the parent at
-// parenting time ("keep transform").
-message Matrix4x4F32 {
-  repeated float elements = 1;
-}
-
 // Type of layer tree node.
 // 
 // C source: upbge-blender/makesdna/DNA_grease_pencil_types.h:120
 // (`enum GreasePencilLayerTreeNodeType : int8_t`, C names
 // GP_LAYER_TREE_LEAF / GP_LAYER_TREE_GROUP).
 enum LayerTreeNodeKind {
-  LAYER_TREE_NODE_KIND_LAYER = 0;
+  LAYER_TREE_NODE_KIND_LAYER_UNSPECIFIED = 0;
   LAYER_TREE_NODE_KIND_GROUP = 1;
 }
 
@@ -327,7 +440,12 @@ enum LayerTreeNodeKind {
 // parent" (root), matching the current Zig sentinel — C uses a NULL
 // `parent` pointer;
 // - the children list of groups is expressed as `LayerGroup.child_range`
-// (index range into `Gpen.nodes`).
+// (index range into `Gpen.child_indices`, an adjacency vector containing
+// immediate child node indices in C list order).
+// 
+// A range directly into `Gpen.nodes` is insufficient for nested groups:
+// descendants would interrupt the immediate-child list. The separate
+// adjacency vector preserves both nesting and sibling order.
 message LayerTreeNode {
   string name = 1;
   LayerTreeNodeKind type = 2;
@@ -342,7 +460,7 @@ message LayerTreeNode {
 // C source: upbge-blender/makesdna/DNA_grease_pencil_types.h:106
 // (`enum GreasePencilLayerBlendMode : int8_t`).
 enum LayerBlendMode {
-  LAYER_BLEND_MODE_NONE = 0;
+  LAYER_BLEND_MODE_NONE_UNSPECIFIED = 0;
   LAYER_BLEND_MODE_HARDLIGHT = 1;
   LAYER_BLEND_MODE_ADD = 2;
   LAYER_BLEND_MODE_SUBTRACT = 3;
@@ -359,8 +477,9 @@ enum LayerBlendMode {
 // Compared to the old proto `Layer` message, `name` and `flags` are no
 // longer hand-duplicated: they are defined once in `LayerTreeNode` and
 // composed in via `model is`. C-only fields omitted: `frames_storage`
-// (serialized as `frames`), `active_mask_index` (editor state), `runtime`
-// pointer.
+// (serialized as `frames`) and the `runtime` pointer. The editor's active
+// mask selection is retained because the layer panel needs it to restore
+// the editable document state.
 // 
 // Note: the generated proto message is flattened (protobuf has no
 // inheritance): fields 1-6 come from `LayerTreeNode`, fields 7+ are local.
@@ -379,6 +498,19 @@ message Layer {
   Transform transform = 12;
   Matrix4x4F32 parent_inverse = 13;
   string view_layer_name = 14;
+  uint32 active_mask_index = 15;
+  // Render pass index (legacy `bGPDlayer.pass_index`; the GP3 layer-domain
+  // attribute `"pass_index"`, written by
+  // grease_pencil_convert_legacy.cc:1104).
+  uint32 pass_index = 16;
+  // Layer tint color (GP3 layer-domain attribute `"tint_color"`, applied to
+  // stroke and fill colors during evaluation, see grease_pencil.cc:2511).
+  // An alpha of 0 means "no tint".
+  Color4 tint_color = 17;
+  // Radius offset added to every point radius of the layer's drawings
+  // (GP3 layer-domain attribute `"radius_offset"`, grease_pencil.cc:2495).
+  // A value of 0 means "no offset".
+  float radius_offset = 18;
 }
 
 // Icon color tag for layer groups.
@@ -390,7 +522,7 @@ message Layer {
 // 0; the contract renumbers to non-negative values (NONE = 0, COLOR_01 =
 // 1, ..., COLOR_08 = 8). Wire values must NOT be mapped 1:1 to the C enum.
 enum GroupColorTag {
-  GROUP_COLOR_TAG_NONE = 0;
+  GROUP_COLOR_TAG_NONE_UNSPECIFIED = 0;
   GROUP_COLOR_TAG_COLOR_01 = 1;
   GROUP_COLOR_TAG_COLOR_02 = 2;
   GROUP_COLOR_TAG_COLOR_03 = 3;
@@ -409,7 +541,8 @@ enum GroupColorTag {
 // 
 // Compared to the old proto `LayerTreeNode`, `child_range` and `color_tag`
 // live on the group only, matching the C layout (children ListBase,
-// `color_tag`).
+// `color_tag`). `child_range` addresses the owning `Gpen.child_indices`
+// adjacency vector rather than the node array itself.
 // 
 // Note: the generated proto message is flattened (protobuf has no
 // inheritance): fields 1-6 come from `LayerTreeNode`, fields 7+ are local.
@@ -424,13 +557,36 @@ message LayerGroup {
   GroupColorTag color_tag = 8;
 }
 
+// Durable flags from `MaterialGPencilStyle.flag`.
+message MaterialFlags {
+  bool hidden = 1;
+  bool locked = 2;
+  bool hide_onion_skin = 3;
+  bool stroke_holdout = 4;
+  bool fill_holdout = 5;
+}
+
+// Material drawing mode (`MaterialGPencilStyle.mode`).
+enum MaterialStrokeMode {
+  MATERIAL_STROKE_MODE_LINE_UNSPECIFIED = 0;
+  MATERIAL_STROKE_MODE_DOT = 1;
+  MATERIAL_STROKE_MODE_SQUARE = 2;
+}
+
 // One material slot of the grease pencil data-block.
 // 
 // C source: upbge-blender/makesdna/DNA_grease_pencil_types.h:441 —
 // `GreasePencil.material_array` (array of `struct Material *` with
-// `material_array_num` entries).
+// `material_array_num` entries), and
+// `makesdna/DNA_material_types.h:298` (`MaterialGPencilStyle`). The
+// Material pointer itself is represented by this stable slot plus its
+// durable drawing properties; runtime GPU/material pointers are omitted.
 message MaterialSlot {
   string name = 1;
+  Color4 stroke_color = 2;
+  Color4 fill_color = 3;
+  MaterialStrokeMode mode = 4;
+  MaterialFlags flags = 5;
 }
 
 // Onion skinning flags.
@@ -461,7 +617,7 @@ message OnionSkinningFilter {
 // C source: upbge-blender/makesdna/DNA_grease_pencil_types.h:167
 // (`enum GreasePencilOnionSkinningMode : int8_t`).
 enum OnionSkinningMode {
-  ONION_SKINNING_MODE_ABSOLUTE = 0;
+  ONION_SKINNING_MODE_ABSOLUTE_UNSPECIFIED = 0;
   ONION_SKINNING_MODE_RELATIVE = 1;
   ONION_SKINNING_MODE_SELECTED = 2;
 }
@@ -494,67 +650,246 @@ message GpenFlags {
   bool stroke_order_3d = 3;
 }
 
-// The grease pencil data-block — saved file.
+// Persistent portion of Blender's `bToolRef` (`DNA_workspace_types.h`).
 // 
-// C source: upbge-blender/makesdna/DNA_grease_pencil_types.h:441
-// (`struct GreasePencil`).
-// 
-// C stores a single layer tree rooted at `root_group_ptr`; this contract
-// splits it into dense arrays: `nodes` (tree structure, both node kinds),
-// `layers` (leaf payloads) and `groups` (group payloads), cross-referenced
-// by `LayerTreeNode.item_index` / `parent_index` and
-// `LayerGroup.child_range`.
-// 
-// C-only fields omitted: `id`, `adt`, `layers_data_legacy`,
-// `attribute_storage`, `vertex_group_names`, `runtime`.
-message Gpen {
-  repeated DrawingSlot drawings = 1;
-  repeated LayerTreeNode nodes = 2;
-  repeated Layer layers = 3;
-  repeated LayerGroup groups = 4;
-  repeated MaterialSlot materials = 5;
-  // Uses 0xffffffff to mean "no active node", matching the current Zig sentinel (C: NULL `active_node` pointer).
-  uint32 active_node_index = 6;
-  OnionSkinningSettings onion_skinning_settings = 7;
-  GpenFlags flags = 8;
+// The runtime keymap/gizmo/data-block/brush pointers are deliberately not
+// represented. `keymap_id` on `ToolbarTool` can refer to a serialized
+// `KeyMap` when a host needs to persist a shortcut binding.
+message ToolReference {
+  string idname = 1;
+  string idname_fallback = 2;
+  string idname_pending = 3;
+  int32 space_type = 4;
+  int32 mode = 5;
 }
 
-// Flags of a keymap item (`wmKeyMapItem.flag`).
+// A persisted workspace panel entry.
 // 
-// C source: upbge-blender/makesdna/DNA_windowmanager_types.h:291
-// (`enum eKMI_Flag : uint8_t`).
-message KeyMapItemFlags {
-  bool inactive = 1;
-  bool expanded = 2;
-  bool user_modified = 3;
-  bool update = 4;
-  bool repeat_ignore = 5;
+// C sources: upbge-blender/makesdna/DNA_screen_types.h:250 (`Panel`),
+// DNA_screen_types.h:825 (`ARegion.regiontype`), and
+// DNA_workspace_types.h:69 (`bToolRef`). Intrusive list links, PanelType,
+// layout pointers, runtime data, and geometry caches are intentionally
+// omitted; `id` is the stable host identifier used to rebuild the panel.
+message PanelUi {
+  string id = 1;
+  int32 space_type = 2;
+  int32 region_id = 3;
+  ToolReference tool_ref = 4;
+  bool collapsible = 5;
+  bool expanded = 6;
 }
 
-// Modifier match state for one modifier slot of `wmKeyMapItem`.
+// Rebuildable workspace/UI state stored as part of Gpen.
 // 
-// C source: upbge-blender/windowmanager/WM_types.hh:332.
-// 
-// Blender stores KM_ANY = -1, KM_NOTHING = 0, KM_MOD_HELD = 1 for each
-// modifier slot. This contract keeps the same semantics with explicit
-// positive values.
-enum KeyMapModifierMatch {
-  KEY_MAP_MODIFIER_MATCH_NOTHING = 0;
-  KEY_MAP_MODIFIER_MATCH_HELD = 1;
-  KEY_MAP_MODIFIER_MATCH_ANY = 2;
+// C sources: upbge-blender/makesdna/DNA_workspace_types.h:151 (`WorkSpace`),
+// DNA_windowmanager_types.h:166 (`wmWindow`), DNA_screen_types.h:95
+// (`bScreen`), DNA_screen_types.h:610 (`ScrArea`), and
+// DNA_view3d_types.h:458 (`RegionView3D`). Lists, pointers, PanelType,
+// IDProperty, window handles, generated matrices, and runtime caches are not
+// serialized. `layout` is an opaque, versioned host snapshot (for example a
+// Dockview layout JSON); the protocol does not interpret its DOM structure.
+message WorkspaceUi {
+  string name = 1;
+  // Space_ID value; 0 EMPTY, 1 VIEW3D, 2 GRAPH, 3 OUTLINER, 4 PROPERTIES,
+  // 5 FILE, 6 IMAGE, 7 INFO, 8 SEQ, 9 TEXT, 12 ACTION, 13 NLA, 16 NODE,
+  // 18 CONSOLE, 19 USERPREF, 20 CLIP, 21 TOPBAR, 22 STATUSBAR, 23
+  // SPREADSHEET, 24 PROJECT; values follow DNA_space_enums.h:1152.
+  int32 active_space_type = 2;
+  ToolReference active_tool_ref = 3;
+  repeated PanelUi panels = 4;
+  string layout = 5;
+  uint32 layout_version = 6;
+  int32 active_frame = 7;
+  float viewport_zoom = 8;
+  Vec2 viewport_pan = 9;
 }
 
-// Modifier keys of a keymap item.
+// The five tool roles exposed by the initial floating toolbar.
 // 
-// C source: upbge-blender/makesdna/DNA_windowmanager_types.h:373 —
-// `wmKeyMapItem.shift` / `ctrl` / `alt` / `oskey` / `hyper`, five int8_t
-// slots stored inline in the C struct; grouped into a message here.
-message KeyMapModifiers {
-  KeyMapModifierMatch shift = 1;
-  KeyMapModifierMatch ctrl = 2;
-  KeyMapModifierMatch alt = 3;
-  KeyMapModifierMatch oskey = 4; // Also known as Apple / Windows key / Super.
-  KeyMapModifierMatch hyper = 5;
+// `TOOLBAR_TOOL_KIND_LASSO` is present so the disabled button has a stable protocol
+// identity even before lasso selection is implemented.
+enum ToolbarToolKind {
+  TOOLBAR_TOOL_KIND_INTERACTION_UNSPECIFIED = 0;
+  TOOLBAR_TOOL_KIND_DRAW = 1;
+  TOOLBAR_TOOL_KIND_ERASER = 2;
+  TOOLBAR_TOOL_KIND_LASSO = 3;
+  TOOLBAR_TOOL_KIND_LAYER_PANEL = 4;
+}
+
+// A toolbar entry. `active_tool_id` in `ToolbarState` is the single source
+// of truth for mutual exclusion; entries do not carry a second active bit.
+// Labels, icons, and tooltips are transportable presentation metadata, not
+// Dockview layout state.
+message ToolbarTool {
+  string id = 1;
+  ToolbarToolKind kind = 2;
+  ToolReference reference = 3;
+  string label = 4;
+  string tooltip = 5;
+  string icon = 6;
+  bool enabled = 7;
+  string keymap_id = 8;
+}
+
+// Units for the brush/eraser diameter.
+enum BrushSizeUnit {
+  BRUSH_SIZE_UNIT_CSS_PIXELS_UNSPECIFIED = 0;
+  BRUSH_SIZE_UNIT_BLENDER_UNITS = 1;
+}
+
+// One point in a normalized pressure response curve.
+// 
+// Inputs and outputs are normalized to [0, 1]. An empty curve means the
+// identity mapping. This is a serializable replacement for Blender's
+// `CurveMapping *` pointers; hosts may validate monotonic input and endpoint
+// coverage before using it.
+message PressureCurvePoint {
+  float input = 1;
+  float output = 2;
+}
+
+// Pressure response for radius and opacity/strength.
+message PressureMapping {
+  repeated PressureCurvePoint radius = 1;
+  repeated PressureCurvePoint opacity = 2;
+}
+
+// Vertex paint mode of the brush (`BrushGpencilSettings.vertex_mode`,
+// `eGp_Vertex_Mode` in DNA_brush_enums.h:265).
+// 
+// C starts at GPPAINT_MODE_STROKE = 0; the contract renumbers so the zero
+// value stays an explicit unspecified sentinel. Wire values must NOT be
+// mapped 1:1 to the C enum.
+enum GpencilVertexMode {
+  GPENCIL_VERTEX_MODE_UNSPECIFIED = 0;
+  GPENCIL_VERTEX_MODE_STROKE = 1;
+  GPENCIL_VERTEX_MODE_FILL = 2;
+  GPENCIL_VERTEX_MODE_BOTH = 3;
+}
+
+// Persistent subset of the grease-pencil brush flags
+// (`BrushGpencilSettings.flag` / `.flag2`, `eGPDbrush_Flag` at
+// DNA_brush_enums.h:16 and `eGPDbrush_Flag2` at line 65).
+// 
+// Omitted bits are fill-tool internals, deprecated bits, runtime-only
+// stabilizer overrides, and the random-at-stroke/pressure toggles that
+// belong to the (deferred) color/random jitter settings.
+message GpencilBrushFlags {
+  bool use_pressure = 1;
+  bool use_strength_pressure = 2;
+  bool use_jitter_pressure = 3;
+  bool stabilize_mouse = 4;
+  bool group_settings = 5;
+  bool group_random = 6;
+  bool material_pinned = 7;
+  bool trim_stroke = 8;
+  bool outline_stroke = 9;
+  bool use_stroke = 10;
+  bool use_fill = 11;
+}
+
+// Settings used by the draw tool.
+// 
+// C mapping: `Brush.size` (diameter), `Brush.color`, `Brush.alpha`,
+// `Brush.input_samples`, `Brush.spacing`, `Brush.smooth_stroke_factor`,
+// and the grease-pencil `CurveMapping` settings. `size` is a diameter, not
+// a point radius; point radii are stored separately on `Point`. `size_min`
+// and `size_max` make the UI range explicit, while `preset_id` lets a host
+// select a user-defined preset without putting a preset catalog in the
+// document schema.
+message BrushSettings {
+  float size = 1;
+  BrushSizeUnit size_unit = 2;
+  Color4 color = 3;
+  float strength = 4;
+  PressureMapping pressure_mapping = 5;
+  uint32 input_samples = 6;
+  float spacing = 7;
+  float smooth_stroke_factor = 8;
+  float size_min = 9;
+  float size_max = 10;
+  string preset_id = 11;
+  // Amount of smoothing to apply to newly created strokes (draw_smoothfac).
+  float draw_smooth_factor = 12;
+  // Number of times to apply the smooth factor (draw_smoothlvl).
+  uint32 draw_smooth_levels = 13;
+  // Number of times to subdivide new strokes (draw_subdivide).
+  uint32 draw_subdivide = 14;
+  float jitter = 15; // Amount of jitter applied to new strokes (draw_jitter).
+  // Angle at which the brush has full thickness (draw_angle).
+  float draw_angle = 16;
+  // Factor applied when the angle changes (draw_angle_factor).
+  float draw_angle_factor = 17;
+  float hardness = 18; // Gradient control along y for color (hardness).
+  Vec2 aspect_ratio = 19; // X/Y shape factor for dot gradients (aspect_ratio[2]).
+  float uv_random = 20; // Random factor for UV rotation (uv_random).
+  StrokeCapType caps_type = 21; // Cap style for newly created strokes (caps_type).
+  // Curve type used when converting legacy strokes (curve_type).
+  CurveType curve_type = 22;
+  // Screen-space simplify threshold in pixels (simplify_px).
+  float simplify_px = 23;
+  GpencilVertexMode vertex_mode = 24; // Vertex paint mode (vertex_mode).
+  GpencilBrushFlags flags = 25;
+  // Grease-pencil draw strength (draw_strength), DNA_brush_types.h:32.
+  float draw_strength = 26;
+}
+
+// Blender's `BrushGpencilSettings.eraser_mode`.
+enum EraserMode {
+  ERASER_MODE_SOFT_UNSPECIFIED = 0;
+  ERASER_MODE_HARD = 1;
+  ERASER_MODE_STROKE = 2;
+}
+
+// The geometry granularity targeted by the erase command.
+enum EraserTarget {
+  ERASER_TARGET_STROKE_UNSPECIFIED = 0;
+  ERASER_TARGET_POINT = 1;
+}
+
+// Eraser-specific bits of `eGPDbrush_Flag`.
+// 
+// Blender stores these in the same flag word as the draw flags; the
+// protocol splits them onto the eraser settings so each tool role stays
+// self-contained.
+message EraserFlags {
+  bool occlude = 1;
+  bool keep_caps = 2;
+  bool active_layer_only = 3;
+}
+
+// Settings for the eraser tool.
+// 
+// Dissolve is intentionally not represented as an enabled operation in v1:
+// a host must reject/disable dissolve rather than silently treating it as a
+// stroke or point erase.
+message EraserSettings {
+  float size = 1;
+  BrushSizeUnit size_unit = 2;
+  float strength = 3;
+  EraserMode mode = 4;
+  EraserTarget target = 5;
+  // Factor applied to strength for the soft eraser (era_strength_f).
+  float strength_factor = 6;
+  // Factor applied to thickness for the soft eraser (era_thickness_f).
+  float thickness_factor = 7;
+  EraserFlags flags = 8;
+}
+
+// Selection operation reserved for the future lasso tool.
+enum LassoSelectMode {
+  LASSO_SELECT_MODE_SET_UNSPECIFIED = 0;
+  LASSO_SELECT_MODE_ADD = 1;
+  LASSO_SELECT_MODE_SUBTRACT = 2;
+  LASSO_SELECT_MODE_INTERSECT = 3;
+}
+
+// Lasso settings are intentionally small because lasso geometry is not
+// implemented yet. The initial toolbar descriptor should set `enabled` to
+// false and expose an explicit disabled/aria-disabled state.
+message LassoSettings {
+  bool enabled = 1;
+  LassoSelectMode mode = 2;
 }
 
 // Event value to match (`wmKeyMapItem.val`).
@@ -564,7 +899,7 @@ message KeyMapModifiers {
 // Blender also uses KM_ANY = -1 for matching any event value. This
 // contract normalizes that sentinel to a dedicated positive enum member.
 enum KeyMapEventValue {
-  KEY_MAP_EVENT_VALUE_NOTHING = 0;
+  KEY_MAP_EVENT_VALUE_NOTHING_UNSPECIFIED = 0;
   KEY_MAP_EVENT_VALUE_PRESS = 1;
   KEY_MAP_EVENT_VALUE_RELEASE = 2;
   KEY_MAP_EVENT_VALUE_CLICK = 3;
@@ -593,6 +928,44 @@ enum KeyMapEventDirection {
   KEY_MAP_EVENT_DIRECTION_ANY = 9;
 }
 
+// Modifier match state for one modifier slot of `wmKeyMapItem`.
+// 
+// C source: upbge-blender/windowmanager/WM_types.hh:332.
+// 
+// Blender stores KM_ANY = -1, KM_NOTHING = 0, KM_MOD_HELD = 1 for each
+// modifier slot. This contract keeps the same semantics with explicit
+// positive values.
+enum KeyMapModifierMatch {
+  KEY_MAP_MODIFIER_MATCH_NOTHING_UNSPECIFIED = 0;
+  KEY_MAP_MODIFIER_MATCH_HELD = 1;
+  KEY_MAP_MODIFIER_MATCH_ANY = 2;
+}
+
+// Modifier keys of a keymap item.
+// 
+// C source: upbge-blender/makesdna/DNA_windowmanager_types.h:373 —
+// `wmKeyMapItem.shift` / `ctrl` / `alt` / `oskey` / `hyper`, five int8_t
+// slots stored inline in the C struct; grouped into a message here.
+message KeyMapModifiers {
+  KeyMapModifierMatch shift = 1;
+  KeyMapModifierMatch ctrl = 2;
+  KeyMapModifierMatch alt = 3;
+  KeyMapModifierMatch oskey = 4; // Also known as Apple / Windows key / Super.
+  KeyMapModifierMatch hyper = 5;
+}
+
+// Flags of a keymap item (`wmKeyMapItem.flag`).
+// 
+// C source: upbge-blender/makesdna/DNA_windowmanager_types.h:291
+// (`enum eKMI_Flag : uint8_t`).
+message KeyMapItemFlags {
+  bool inactive = 1;
+  bool expanded = 2;
+  bool user_modified = 3;
+  bool update = 4;
+  bool repeat_ignore = 5;
+}
+
 // How the keymap item input is mapped (`wmKeyMapItem.maptype`).
 // 
 // C source: upbge-blender/makesdna/DNA_windowmanager_types.h:314
@@ -600,7 +973,7 @@ enum KeyMapEventDirection {
 // 
 // Value 2 was deprecated in Blender and used to be tweak.
 enum KeyMapItemMapType {
-  KEY_MAP_ITEM_MAP_TYPE_KEYBOARD = 0;
+  KEY_MAP_ITEM_MAP_TYPE_KEYBOARD_UNSPECIFIED = 0;
   KEY_MAP_ITEM_MAP_TYPE_MOUSE = 1;
   KEY_MAP_ITEM_MAP_TYPE_TEXTINPUT = 3;
   KEY_MAP_ITEM_MAP_TYPE_TIMER = 4;
@@ -680,4 +1053,68 @@ message KeyMap {
   string owner_id = 6; // Optional, see wmOwnerID (C: `char owner_id[128]`).
   KeyMapFlags flags = 7;
   int32 last_item_id = 8; // Blender stores the last assigned wmKeyMapItem id here.
+}
+
+// Per-workspace tool/session memory.
+// 
+// C sources: upbge-blender/makesdna/DNA_workspace_types.h:69 (`bToolRef`)
+// and DNA_scene_types.h:1314 (`ToolSystemBrushBindings`). Asset pointers,
+// list links and runtime brush caches are represented by stable IDs only.
+message ToolbarWorkspaceState {
+  string workspace_name = 1;
+  ToolReference active_tool_ref = 2;
+  string last_brush_preset_id = 3;
+  float eraser_size = 4;
+  float eraser_strength = 5;
+  EraserMode eraser_mode = 6;
+  EraserTarget eraser_target = 7;
+  // Per-workspace tool slots, corresponding to the WorkSpace::tools bToolRef list.
+  repeated ToolbarTool tool_slots = 8;
+}
+
+// Toolbar/session settings exchanged independently from the `Gpen`
+// document. It must not be used to persist Dockview panel geometry or live
+// pointer-capture/arbitration state.
+message ToolbarState {
+  repeated ToolbarTool tools = 1;
+  string active_tool_id = 2;
+  BrushSettings brush = 3;
+  EraserSettings eraser = 4;
+  LassoSettings lasso = 5;
+  repeated KeyMap keymaps = 6;
+  repeated ToolbarWorkspaceState workspace_states = 7;
+  string active_workspace_name = 8;
+  repeated string recent_brush_preset_ids = 9;
+}
+
+// The grease pencil data-block — saved file.
+// 
+// C source: upbge-blender/makesdna/DNA_grease_pencil_types.h:441
+// (`struct GreasePencil`).
+// 
+// C stores a single layer tree rooted at `root_group_ptr`; this contract
+// splits it into dense arrays: `nodes` (tree structure, both node kinds),
+// `layers` (leaf payloads) and `groups` (group payloads), cross-referenced
+// by `LayerTreeNode.item_index` / `parent_index` and
+// `LayerGroup.child_range` + `child_indices`.
+// 
+// C-only fields omitted: `id`, `adt`, `layers_data_legacy`,
+// `attribute_storage`, `vertex_group_names`, `runtime`.
+message Gpen {
+  repeated DrawingSlot drawings = 1;
+  repeated LayerTreeNode nodes = 2;
+  repeated Layer layers = 3;
+  repeated LayerGroup groups = 4;
+  repeated MaterialSlot materials = 5;
+  // Uses 0xffffffff to mean "no active node", matching the current Zig sentinel (C: NULL `active_node` pointer).
+  uint32 active_node_index = 6;
+  OnionSkinningSettings onion_skinning_settings = 7;
+  GpenFlags flags = 8;
+  // Immediate child node indices, concatenated in each group's C list
+  // order. A group's `child_range` indexes this vector.
+  repeated uint32 child_indices = 9;
+  // Toolbar/session preferences are persisted with the document/workspace.
+  ToolbarState toolbar_state = 10;
+  // Rebuildable workspace and panel state; runtime UI caches are excluded.
+  WorkspaceUi workspace_ui = 11;
 }

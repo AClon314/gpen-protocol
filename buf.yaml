@@ -1,0 +1,13 @@
+version: v2
+
+# TypeSpec's protobuf emitter writes package gpen.v1 to
+# protocol/gpen/v1.proto (the final package component is the filename). Keep
+# the established generated path and enforce all other standard lint rules.
+modules:
+  - path: protocol
+
+lint:
+  use:
+    - STANDARD
+  except:
+    - PACKAGE_DIRECTORY_MATCH

@@ -12,6 +12,8 @@ import { LayerMask, LayerMaskT } from './layer-mask.js';
 import { LayerParent, LayerParentT } from './layer-parent.js';
 import { LayerTreeNodeKind } from './layer-tree-node-kind.js';
 import { Matrix4x4F32, Matrix4x4F32T } from './matrix4x4-f32.js';
+import { MimeType } from './mime-type.js';
+import { RenderBy } from './render-by.js';
 import { Transform, TransformT } from './transform.js';
 import { Vec3, Vec3T } from './vec3.js';
 
@@ -138,8 +140,18 @@ radiusOffset():number {
   return offset ? this.bb!.readFloat32(this.bb_pos + offset) : 0.0;
 }
 
+mimeType():MimeType {
+  const offset = this.bb!.__offset(this.bb_pos, 40);
+  return offset ? this.bb!.readInt32(this.bb_pos + offset) : MimeType.MIME_TYPE_TEXT_HTML_UNSPECIFIED;
+}
+
+renderBy():RenderBy {
+  const offset = this.bb!.__offset(this.bb_pos, 42);
+  return offset ? this.bb!.readInt32(this.bb_pos + offset) : RenderBy.RENDER_BY_JS_UNSPECIFIED;
+}
+
 static startLayer(builder:flatbuffers.Builder) {
-  builder.startObject(18);
+  builder.startObject(20);
 }
 
 static addName(builder:flatbuffers.Builder, nameOffset:flatbuffers.Offset) {
@@ -238,6 +250,14 @@ static addRadiusOffset(builder:flatbuffers.Builder, radiusOffset:number) {
   builder.addFieldFloat32(17, radiusOffset, 0.0);
 }
 
+static addMimeType(builder:flatbuffers.Builder, mimeType:MimeType) {
+  builder.addFieldInt32(18, mimeType, MimeType.MIME_TYPE_TEXT_HTML_UNSPECIFIED);
+}
+
+static addRenderBy(builder:flatbuffers.Builder, renderBy:RenderBy) {
+  builder.addFieldInt32(19, renderBy, RenderBy.RENDER_BY_JS_UNSPECIFIED);
+}
+
 static endLayer(builder:flatbuffers.Builder):flatbuffers.Offset {
   const offset = builder.endObject();
   return offset;
@@ -263,7 +283,9 @@ unpack(): LayerT {
     this.activeMaskIndex(),
     this.passIndex(),
     (this.tintColor() !== null ? this.tintColor()!.unpack() : null),
-    this.radiusOffset()
+    this.radiusOffset(),
+    this.mimeType(),
+    this.renderBy()
   );
 }
 
@@ -287,6 +309,8 @@ unpackTo(_o: LayerT): void {
   _o.passIndex = this.passIndex();
   _o.tintColor = (this.tintColor() !== null ? this.tintColor()!.unpack() : null);
   _o.radiusOffset = this.radiusOffset();
+  _o.mimeType = this.mimeType();
+  _o.renderBy = this.renderBy();
 }
 }
 
@@ -309,7 +333,9 @@ constructor(
   public activeMaskIndex: number = 0,
   public passIndex: number = 0,
   public tintColor: Color4T|null = null,
-  public radiusOffset: number = 0.0
+  public radiusOffset: number = 0.0,
+  public mimeType: MimeType = MimeType.MIME_TYPE_TEXT_HTML_UNSPECIFIED,
+  public renderBy: RenderBy = RenderBy.RENDER_BY_JS_UNSPECIFIED
 ){}
 
 
@@ -344,6 +370,8 @@ pack(builder:flatbuffers.Builder): flatbuffers.Offset {
   Layer.addPassIndex(builder, this.passIndex);
   Layer.addTintColor(builder, tintColor);
   Layer.addRadiusOffset(builder, this.radiusOffset);
+  Layer.addMimeType(builder, this.mimeType);
+  Layer.addRenderBy(builder, this.renderBy);
 
   return Layer.endLayer(builder);
 }

@@ -2,6 +2,7 @@
 
 /* eslint-disable @typescript-eslint/no-unused-vars, @typescript-eslint/no-explicit-any, @typescript-eslint/no-non-null-assertion */
 
+export { AreaSpace, AreaSpaceT } from './v1/area-space.js';
 export { BezierHandleType } from './v1/bezier-handle-type.js';
 export { BrushSettings, BrushSettingsT } from './v1/brush-settings.js';
 export { BrushSizeUnit } from './v1/brush-size-unit.js';
@@ -51,6 +52,7 @@ export { MaterialFlags, MaterialFlagsT } from './v1/material-flags.js';
 export { MaterialSlot, MaterialSlotT } from './v1/material-slot.js';
 export { MaterialStrokeMode } from './v1/material-stroke-mode.js';
 export { Matrix4x4F32, Matrix4x4F32T } from './v1/matrix4x4-f32.js';
+export { MimeType } from './v1/mime-type.js';
 export { NurbsKnotMode } from './v1/nurbs-knot-mode.js';
 export { OnionSkinningFilter, OnionSkinningFilterT } from './v1/onion-skinning-filter.js';
 export { OnionSkinningFlags, OnionSkinningFlagsT } from './v1/onion-skinning-flags.js';
@@ -62,6 +64,15 @@ export { PointFlags, PointFlagsT } from './v1/point-flags.js';
 export { PointerType } from './v1/pointer-type.js';
 export { PressureCurvePoint, PressureCurvePointT } from './v1/pressure-curve-point.js';
 export { PressureMapping, PressureMappingT } from './v1/pressure-mapping.js';
+export { RegionAlignment } from './v1/region-alignment.js';
+export { RegionLayout, RegionLayoutT } from './v1/region-layout.js';
+export { RegionType } from './v1/region-type.js';
+export { RenderBy } from './v1/render-by.js';
+export { ScreenArea, ScreenAreaT } from './v1/screen-area.js';
+export { ScreenEdge, ScreenEdgeT } from './v1/screen-edge.js';
+export { ScreenLayout, ScreenLayoutT } from './v1/screen-layout.js';
+export { ScreenVertex, ScreenVertexT } from './v1/screen-vertex.js';
+export { SpaceType } from './v1/space-type.js';
 export { Stroke, StrokeT } from './v1/stroke.js';
 export { StrokeAnchor, StrokeAnchorT } from './v1/stroke-anchor.js';
 export { StrokeCapType } from './v1/stroke-cap-type.js';
@@ -74,4 +85,5 @@ export { ToolbarWorkspaceState, ToolbarWorkspaceStateT } from './v1/toolbar-work
 export { Transform, TransformT } from './v1/transform.js';
 export { Vec2, Vec2T } from './v1/vec2.js';
 export { Vec3, Vec3T } from './v1/vec3.js';
+export { WorkspaceLayout, WorkspaceLayoutT } from './v1/workspace-layout.js';
 export { WorkspaceUi, WorkspaceUiT } from './v1/workspace-ui.js';

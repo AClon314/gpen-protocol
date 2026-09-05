@@ -49,6 +49,297 @@ message IndexRange {
   uint32 len = 2;
 }
 
+// Layer transform UI settings.
+// 
+// C source: upbge-blender/makesdna/DNA_grease_pencil_types.h:344 —
+// `GreasePencilLayer.translation[3]` / `rotation[3]` / `scale[3]` (C
+// default scale = {1, 1, 1}). These should *not* be used to do any
+// computation in C; use the `bke::greasepencil::Layer` wrapper functions
+// instead.
+message Transform {
+  Vec3 translation = 1;
+  Vec3 rotation = 2;
+  Vec3 scale = 3;
+}
+
+// Row-major matrix with exactly 16 elements.
+// 
+// C source: upbge-blender/makesdna/DNA_vec_types.h:60 (`struct mat4x4f`,
+// `float value[4][4]`, row-major). Used for
+// `GreasePencilLayer.parentinv[4][4]`: the inverse of the parent at
+// parenting time ("keep transform").
+message Matrix4x4F32 {
+  repeated float elements = 1;
+}
+
+// Durable flags from `MaterialGPencilStyle.flag`.
+message MaterialFlags {
+  bool hidden = 1;
+  bool locked = 2;
+  bool hide_onion_skin = 3;
+  bool stroke_holdout = 4;
+  bool fill_holdout = 5;
+}
+
+// Material drawing mode (`MaterialGPencilStyle.mode`).
+enum MaterialStrokeMode {
+  MATERIAL_STROKE_MODE_LINE_UNSPECIFIED = 0;
+  MATERIAL_STROKE_MODE_DOT = 1;
+  MATERIAL_STROKE_MODE_SQUARE = 2;
+}
+
+// One material slot of the grease pencil data-block.
+// 
+// C source: upbge-blender/makesdna/DNA_grease_pencil_types.h:441 —
+// `GreasePencil.material_array` (array of `struct Material *` with
+// `material_array_num` entries), and
+// `makesdna/DNA_material_types.h:298` (`MaterialGPencilStyle`). The
+// Material pointer itself is represented by this stable slot plus its
+// durable drawing properties; runtime GPU/material pointers are omitted.
+message MaterialSlot {
+  string name = 1;
+  Color4 stroke_color = 2;
+  Color4 fill_color = 3;
+  MaterialStrokeMode mode = 4;
+  MaterialFlags flags = 5;
+}
+
+// A shared screen-grid vertex.
+// 
+// C source: upbge-blender/makesdna/DNA_screen_types.h:161-165
+// (`ScrVert.vec`). `position` is expressed as integer screen pixels even
+// though the shared `Vec2` wire representation uses float32.
+message ScreenVertex {
+  uint32 id = 1;
+  Vec2 position = 2;
+}
+
+// An edge in the screen area map.
+// 
+// C source: upbge-blender/makesdna/DNA_screen_types.h:168-174
+// (`ScrEdge`). `v1_id` and `v2_id` reference `ScreenLayout.vertices`;
+// intrusive `next`/`prev` links, flags, and padding are not persisted.
+message ScreenEdge {
+  uint32 id = 1;
+  uint32 v1_id = 2;
+  uint32 v2_id = 3;
+  bool border = 4;
+}
+
+// Blender editor/space type (`eSpace_Type` / `Space_ID`).
+// 
+// C source: upbge-blender/makesdna/DNA_space_enums.h:1145-1185.
+// 数值顺序必须与 Blender 保持一致，包含已经 deprecated 的历史空位；
+// 不要压缩、重排或复用这些数值，未来的未知值由 wire 层保留。
+enum SpaceType {
+  SPACE_TYPE_EMPTY_UNSPECIFIED = 0;
+  SPACE_TYPE_VIEW3D = 1;
+  SPACE_TYPE_GRAPH = 2;
+  SPACE_TYPE_OUTLINER = 3;
+  SPACE_TYPE_PROPERTIES = 4;
+  SPACE_TYPE_FILE = 5;
+  SPACE_TYPE_IMAGE = 6;
+  SPACE_TYPE_INFO = 7;
+  SPACE_TYPE_SEQ = 8;
+  SPACE_TYPE_TEXT = 9;
+  SPACE_TYPE_IMASEL = 10;
+  SPACE_TYPE_SOUND = 11;
+  SPACE_TYPE_ACTION = 12;
+  SPACE_TYPE_NLA = 13;
+  SPACE_TYPE_SCRIPT = 14;
+  SPACE_TYPE_TIME = 15;
+  SPACE_TYPE_NODE = 16;
+  SPACE_TYPE_LOGIC = 17;
+  SPACE_TYPE_CONSOLE = 18;
+  SPACE_TYPE_USERPREF = 19;
+  SPACE_TYPE_CLIP = 20;
+  SPACE_TYPE_TOPBAR = 21;
+  SPACE_TYPE_STATUSBAR = 22;
+  SPACE_TYPE_SPREADSHEET = 23;
+  SPACE_TYPE_PROJECT = 24;
+}
+
+// Blender region type (`eRegion_Type`).
+// 
+// C source: upbge-blender/makesdna/DNA_screen_types.h:680-704.
+// 数值对应当前 `RGN_TYPE_NUM == 17` 的固定顺序。
+enum RegionType {
+  REGION_TYPE_WINDOW_UNSPECIFIED = 0;
+  REGION_TYPE_HEADER = 1;
+  REGION_TYPE_CHANNELS = 2;
+  REGION_TYPE_TEMPORARY = 3;
+  REGION_TYPE_UI = 4;
+  REGION_TYPE_TOOLS = 5;
+  REGION_TYPE_TOOL_PROPS = 6;
+  REGION_TYPE_PREVIEW = 7;
+  REGION_TYPE_HUD = 8;
+  REGION_TYPE_NAV_BAR = 9;
+  REGION_TYPE_EXECUTE = 10;
+  REGION_TYPE_FOOTER = 11;
+  REGION_TYPE_TOOL_HEADER = 12;
+  REGION_TYPE_XR = 13;
+  REGION_TYPE_ASSET_SHELF = 14;
+  REGION_TYPE_ASSET_SHELF_HEADER = 15;
+  REGION_TYPE_SCRUBBING = 16;
+}
+
+// Low-bit base alignment of a Blender region (`RGN_ALIGN_*`).
+// 
+// C source: upbge-blender/makesdna/DNA_screen_types.h:716-745.
+// `RegionLayout.alignment_flags` separately stores the high-bit split/stack
+// flags, so this enum does not discard those values.
+enum RegionAlignment {
+  REGION_ALIGNMENT_NONE_UNSPECIFIED = 0;
+  REGION_ALIGNMENT_TOP = 1;
+  REGION_ALIGNMENT_BOTTOM = 2;
+  REGION_ALIGNMENT_LEFT = 3;
+  REGION_ALIGNMENT_RIGHT = 4;
+  REGION_ALIGNMENT_HSPLIT = 5;
+  REGION_ALIGNMENT_VSPLIT = 6;
+  REGION_ALIGNMENT_FLOAT = 7;
+  REGION_ALIGNMENT_QSPLIT = 8;
+}
+
+// A region belonging to an active or inactive area space.
+// 
+// C source: upbge-blender/makesdna/DNA_screen_types.h:809-863
+// (`ARegion`). `id` is stable only within its containing area/space. The
+// rectangle is a geometry hint; hosts may recompute it from area geometry,
+// alignment, size, and the current window.
+// 
+// `winrct`, `winx`, and `winy` are derived/cache values in Blender and are
+// represented here only by the explicit rectangle hint and user size. The
+// ARegion runtime descriptor/data, callbacks, draw buffers, and other
+// runtime state are excluded.
+message RegionLayout {
+  uint32 id = 1;
+  RegionType region_type = 2;
+  RegionAlignment alignment = 3;
+  uint32 alignment_flags = 4;
+  bool hidden = 5;
+  Vec2 size = 6;
+  Vec2 rect_min = 7;
+  Vec2 rect_max = 8;
+}
+
+// An inactive editor space retained by a screen area.
+// 
+// C source: upbge-blender/makesdna/DNA_space_types.h:95-101
+// (`SpaceLink`). Only its stable space type and region list are kept;
+// `SpaceType` descriptors, callbacks, `ListBase` links, and runtime data
+// are rebuilt by the host.
+message AreaSpace {
+  SpaceType space_type = 1;
+  repeated RegionLayout regions = 2;
+}
+
+// A rectangular editor area and its active space.
+// 
+// C source: upbge-blender/makesdna/DNA_screen_types.h:610-673
+// (`ScrArea`). The four vertex IDs are ordered bottom-left, top-left,
+// top-right, bottom-right and shared IDs express adjacent areas. The active
+// space is represented by `space_type` + `regions`; older inactive spaces
+// are retained in `inactive_spaces`.
+// 
+// `totrct`, `winx`, and `winy` are derived geometry/cache fields and are not
+// duplicated. `ListBase` pointers, `SpaceType` runtime descriptors, area
+// handlers/action zones, and other runtime fields are also excluded.
+message ScreenArea {
+  uint32 id = 1;
+  uint32 v1_id = 2;
+  uint32 v2_id = 3;
+  uint32 v3_id = 4;
+  uint32 v4_id = 5;
+  SpaceType space_type = 6;
+  int32 space_subtype = 7;
+  repeated RegionLayout regions = 8;
+  repeated AreaSpace inactive_spaces = 9;
+}
+
+// The serializable screen area map (`bScreen` plus its layout lists).
+// 
+// C source: upbge-blender/makesdna/DNA_screen_types.h:95-185.
+// The arrays replace the C `ListBase` lists and preserve their order.
+// Screen-level `regionbase` entries are runtime regions and are deliberately
+// excluded from this model.
+message ScreenLayout {
+  string id = 1;
+  string name = 2;
+  repeated ScreenVertex vertices = 3;
+  repeated ScreenEdge edges = 4;
+  repeated ScreenArea areas = 5;
+}
+
+// A structured, Blender-like workspace layout.
+// 
+// C source: upbge-blender/makesdna/DNA_workspace_types.h:127-135
+// (`WorkSpaceLayout`). `id` is a stable protocol ID, not a C pointer;
+// `screen` inlines the referenced screen for this single-layout payload.
+// `schema_version` is the gpen structured-layout version and is unrelated
+// to the opaque `WorkspaceUi.layout_version` host snapshot version.
+message WorkspaceLayout {
+  string id = 1;
+  string name = 2;
+  ScreenLayout screen = 3;
+  uint32 schema_version = 4;
+}
+
+// Persistent portion of Blender's `bToolRef` (`DNA_workspace_types.h`).
+// 
+// The runtime keymap/gizmo/data-block/brush pointers are deliberately not
+// represented. `keymap_id` on `ToolbarTool` can refer to a serialized
+// `KeyMap` when a host needs to persist a shortcut binding.
+message ToolReference {
+  string idname = 1;
+  string idname_fallback = 2;
+  string idname_pending = 3;
+  int32 space_type = 4;
+  int32 mode = 5;
+}
+
+// A persisted workspace panel entry.
+// 
+// C sources: upbge-blender/makesdna/DNA_screen_types.h:250 (`Panel`),
+// DNA_screen_types.h:825 (`ARegion.regiontype`), and
+// DNA_workspace_types.h:69 (`bToolRef`). Intrusive list links, PanelType,
+// layout pointers, runtime data, and geometry caches are intentionally
+// omitted; `id` is the stable host identifier used to rebuild the panel.
+message PanelUi {
+  string id = 1;
+  int32 space_type = 2;
+  int32 region_id = 3;
+  ToolReference tool_ref = 4;
+  bool collapsible = 5;
+  bool expanded = 6;
+}
+
+// Rebuildable workspace/UI state stored as part of Gpen.
+// 
+// C sources: upbge-blender/makesdna/DNA_workspace_types.h:151 (`WorkSpace`),
+// DNA_windowmanager_types.h:166 (`wmWindow`), DNA_screen_types.h:95
+// (`bScreen`), DNA_screen_types.h:610 (`ScrArea`), and
+// DNA_view3d_types.h:458 (`RegionView3D`). Lists, pointers, PanelType,
+// IDProperty, window handles, generated matrices, and runtime caches are not
+// serialized. `layout` is an opaque, versioned host snapshot (for example a
+// Dockview layout JSON); the protocol does not interpret its DOM structure.
+message WorkspaceUi {
+  string name = 1;
+  // Space_ID value; 0 EMPTY, 1 VIEW3D, 2 GRAPH, 3 OUTLINER, 4 PROPERTIES,
+  // 5 FILE, 6 IMAGE, 7 INFO, 8 SEQ, 9 TEXT, 12 ACTION, 13 NLA, 16 NODE,
+  // 18 CONSOLE, 19 USERPREF, 20 CLIP, 21 TOPBAR, 22 STATUSBAR, 23
+  // SPREADSHEET, 24 PROJECT; values follow DNA_space_enums.h:1152.
+  int32 active_space_type = 2;
+  ToolReference active_tool_ref = 3;
+  repeated PanelUi panels = 4;
+  string layout = 5;
+  uint32 layout_version = 6;
+  int32 active_frame = 7;
+  float viewport_zoom = 8;
+  Vec2 viewport_pan = 9;
+  // Structured Blender-like screen/area/region layout; the opaque snapshot above remains unchanged.
+  WorkspaceLayout structured_layout = 10;
+}
+
 // Stroke point flags.
 // 
 // C source: upbge-blender/makesdna/DNA_gpencil_legacy_types.h:24
@@ -163,16 +454,6 @@ enum CoordinateSpace {
   COORDINATE_SPACE_LAYER_UNSPECIFIED = 0;
   COORDINATE_SPACE_VIEWPORT_CSS_PIXELS = 1;
   COORDINATE_SPACE_DOCUMENT_CSS_PIXELS = 2;
-}
-
-// Row-major matrix with exactly 16 elements.
-// 
-// C source: upbge-blender/makesdna/DNA_vec_types.h:60 (`struct mat4x4f`,
-// `float value[4][4]`, row-major). Used for
-// `GreasePencilLayer.parentinv[4][4]`: the inverse of the parent at
-// parenting time ("keep transform").
-message Matrix4x4F32 {
-  repeated float elements = 1;
 }
 
 // Host context needed to keep a stroke attached to a web document.
@@ -402,19 +683,6 @@ message LayerParent {
   string bone_name = 2;
 }
 
-// Layer transform UI settings.
-// 
-// C source: upbge-blender/makesdna/DNA_grease_pencil_types.h:344 —
-// `GreasePencilLayer.translation[3]` / `rotation[3]` / `scale[3]` (C
-// default scale = {1, 1, 1}). These should *not* be used to do any
-// computation in C; use the `bke::greasepencil::Layer` wrapper functions
-// instead.
-message Transform {
-  Vec3 translation = 1;
-  Vec3 rotation = 2;
-  Vec3 scale = 3;
-}
-
 // Type of layer tree node.
 // 
 // C source: upbge-blender/makesdna/DNA_grease_pencil_types.h:120
@@ -468,6 +736,25 @@ enum LayerBlendMode {
   LAYER_BLEND_MODE_DIVIDE = 5;
 }
 
+// MIME type for a layer's semantic content. The enum values map to the
+// MIME strings used by the Blender/browser adapters.
+enum MimeType {
+  // Semantic MIME string `text/html`; identifies a web/page layer.
+  MIME_TYPE_TEXT_HTML_UNSPECIFIED = 0;
+  // Semantic MIME string `application/gpen`; identifies a drawing layer.
+  MIME_TYPE_APPLICATION_GPEN = 1;
+}
+
+// Rendering backend for a layer. This is independent of the layer semantic
+// type: `js` is the default DOM/SVG backend, while `wgpu` is reserved for
+// the future gpen-zig GPU backend.
+enum RenderBy {
+  // Semantic backend string `js`; default DOM/SVG rendering backend.
+  RENDER_BY_JS_UNSPECIFIED = 0;
+  // Semantic backend string `wgpu`; future gpen-zig GPU backend.
+  RENDER_BY_WEBGPU = 1;
+}
+
 // A grease pencil layer: a collection of drawings mapped to a specific
 // time on the timeline.
 // 
@@ -511,6 +798,16 @@ message Layer {
   // (GP3 layer-domain attribute `"radius_offset"`, grease_pencil.cc:2495).
   // A value of 0 means "no offset".
   float radius_offset = 18;
+  // MIME type of the layer's semantic content: `text/html` for a web/page
+  // layer or `application/gpen` for a drawing layer. This will be written to
+  // the `bpy` custom-property portion during later Blender import/export
+  // (会写入 bpy custom_property 部分).
+  MimeType mime_type = 19;
+  // Rendering backend: `js` for the default DOM/SVG backend or `wgpu` for
+  // the future gpen-zig GPU backend. This is separate from the layer
+  // semantic type. This will be written to the `bpy` custom-property
+  // portion during later Blender import/export (会写入 bpy custom_property 部分).
+  RenderBy render_by = 20;
 }
 
 // Icon color tag for layer groups.
@@ -555,38 +852,6 @@ message LayerGroup {
   LayerFlags flags = 6;
   IndexRange child_range = 7;
   GroupColorTag color_tag = 8;
-}
-
-// Durable flags from `MaterialGPencilStyle.flag`.
-message MaterialFlags {
-  bool hidden = 1;
-  bool locked = 2;
-  bool hide_onion_skin = 3;
-  bool stroke_holdout = 4;
-  bool fill_holdout = 5;
-}
-
-// Material drawing mode (`MaterialGPencilStyle.mode`).
-enum MaterialStrokeMode {
-  MATERIAL_STROKE_MODE_LINE_UNSPECIFIED = 0;
-  MATERIAL_STROKE_MODE_DOT = 1;
-  MATERIAL_STROKE_MODE_SQUARE = 2;
-}
-
-// One material slot of the grease pencil data-block.
-// 
-// C source: upbge-blender/makesdna/DNA_grease_pencil_types.h:441 —
-// `GreasePencil.material_array` (array of `struct Material *` with
-// `material_array_num` entries), and
-// `makesdna/DNA_material_types.h:298` (`MaterialGPencilStyle`). The
-// Material pointer itself is represented by this stable slot plus its
-// durable drawing properties; runtime GPU/material pointers are omitted.
-message MaterialSlot {
-  string name = 1;
-  Color4 stroke_color = 2;
-  Color4 fill_color = 3;
-  MaterialStrokeMode mode = 4;
-  MaterialFlags flags = 5;
 }
 
 // Onion skinning flags.
@@ -648,60 +913,6 @@ message GpenFlags {
   bool anim_channels_expanded = 1;
   bool autolock_layers = 2;
   bool stroke_order_3d = 3;
-}
-
-// Persistent portion of Blender's `bToolRef` (`DNA_workspace_types.h`).
-// 
-// The runtime keymap/gizmo/data-block/brush pointers are deliberately not
-// represented. `keymap_id` on `ToolbarTool` can refer to a serialized
-// `KeyMap` when a host needs to persist a shortcut binding.
-message ToolReference {
-  string idname = 1;
-  string idname_fallback = 2;
-  string idname_pending = 3;
-  int32 space_type = 4;
-  int32 mode = 5;
-}
-
-// A persisted workspace panel entry.
-// 
-// C sources: upbge-blender/makesdna/DNA_screen_types.h:250 (`Panel`),
-// DNA_screen_types.h:825 (`ARegion.regiontype`), and
-// DNA_workspace_types.h:69 (`bToolRef`). Intrusive list links, PanelType,
-// layout pointers, runtime data, and geometry caches are intentionally
-// omitted; `id` is the stable host identifier used to rebuild the panel.
-message PanelUi {
-  string id = 1;
-  int32 space_type = 2;
-  int32 region_id = 3;
-  ToolReference tool_ref = 4;
-  bool collapsible = 5;
-  bool expanded = 6;
-}
-
-// Rebuildable workspace/UI state stored as part of Gpen.
-// 
-// C sources: upbge-blender/makesdna/DNA_workspace_types.h:151 (`WorkSpace`),
-// DNA_windowmanager_types.h:166 (`wmWindow`), DNA_screen_types.h:95
-// (`bScreen`), DNA_screen_types.h:610 (`ScrArea`), and
-// DNA_view3d_types.h:458 (`RegionView3D`). Lists, pointers, PanelType,
-// IDProperty, window handles, generated matrices, and runtime caches are not
-// serialized. `layout` is an opaque, versioned host snapshot (for example a
-// Dockview layout JSON); the protocol does not interpret its DOM structure.
-message WorkspaceUi {
-  string name = 1;
-  // Space_ID value; 0 EMPTY, 1 VIEW3D, 2 GRAPH, 3 OUTLINER, 4 PROPERTIES,
-  // 5 FILE, 6 IMAGE, 7 INFO, 8 SEQ, 9 TEXT, 12 ACTION, 13 NLA, 16 NODE,
-  // 18 CONSOLE, 19 USERPREF, 20 CLIP, 21 TOPBAR, 22 STATUSBAR, 23
-  // SPREADSHEET, 24 PROJECT; values follow DNA_space_enums.h:1152.
-  int32 active_space_type = 2;
-  ToolReference active_tool_ref = 3;
-  repeated PanelUi panels = 4;
-  string layout = 5;
-  uint32 layout_version = 6;
-  int32 active_frame = 7;
-  float viewport_zoom = 8;
-  Vec2 viewport_pan = 9;
 }
 
 // The five tool roles exposed by the initial floating toolbar.

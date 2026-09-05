@@ -22,6 +22,9 @@
  * rebuildable `WorkspaceUi` is embedded in `Gpen.workspace_ui`.
  */
 import "./protocol/v1/curve.tsp";
-import "./protocol/v1/gpen.tsp";
+import "./protocol/v1/math.tsp";
+import "./protocol/v1/material.tsp";
+import "./protocol/v1/workspace.tsp";
+import "./protocol/v1/gpen/gpen.tsp";
 import "./protocol/v1/keyMap.tsp";
-import "./protocol/v1/tool.tsp";
+import "./protocol/v1/brush.tsp";

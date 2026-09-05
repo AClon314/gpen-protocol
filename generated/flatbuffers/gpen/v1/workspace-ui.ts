@@ -7,6 +7,7 @@ import * as flatbuffers from 'flatbuffers';
 import { PanelUi, PanelUiT } from './panel-ui.js';
 import { ToolReference, ToolReferenceT } from './tool-reference.js';
 import { Vec2, Vec2T } from './vec2.js';
+import { WorkspaceLayout, WorkspaceLayoutT } from './workspace-layout.js';
 
 
 export class WorkspaceUi implements flatbuffers.IUnpackableObject<WorkspaceUiT> {
@@ -81,8 +82,13 @@ viewportPan(obj?:Vec2):Vec2|null {
   return offset ? (obj || new Vec2()).__init(this.bb!.__indirect(this.bb_pos + offset), this.bb!) : null;
 }
 
+structuredLayout(obj?:WorkspaceLayout):WorkspaceLayout|null {
+  const offset = this.bb!.__offset(this.bb_pos, 22);
+  return offset ? (obj || new WorkspaceLayout()).__init(this.bb!.__indirect(this.bb_pos + offset), this.bb!) : null;
+}
+
 static startWorkspaceUi(builder:flatbuffers.Builder) {
-  builder.startObject(9);
+  builder.startObject(10);
 }
 
 static addName(builder:flatbuffers.Builder, nameOffset:flatbuffers.Offset) {
@@ -133,6 +139,10 @@ static addViewportPan(builder:flatbuffers.Builder, viewportPanOffset:flatbuffers
   builder.addFieldOffset(8, viewportPanOffset, 0);
 }
 
+static addStructuredLayout(builder:flatbuffers.Builder, structuredLayoutOffset:flatbuffers.Offset) {
+  builder.addFieldOffset(9, structuredLayoutOffset, 0);
+}
+
 static endWorkspaceUi(builder:flatbuffers.Builder):flatbuffers.Offset {
   const offset = builder.endObject();
   return offset;
@@ -149,7 +159,8 @@ unpack(): WorkspaceUiT {
     this.layoutVersion(),
     this.activeFrame(),
     this.viewportZoom(),
-    (this.viewportPan() !== null ? this.viewportPan()!.unpack() : null)
+    (this.viewportPan() !== null ? this.viewportPan()!.unpack() : null),
+    (this.structuredLayout() !== null ? this.structuredLayout()!.unpack() : null)
   );
 }
 
@@ -164,6 +175,7 @@ unpackTo(_o: WorkspaceUiT): void {
   _o.activeFrame = this.activeFrame();
   _o.viewportZoom = this.viewportZoom();
   _o.viewportPan = (this.viewportPan() !== null ? this.viewportPan()!.unpack() : null);
+  _o.structuredLayout = (this.structuredLayout() !== null ? this.structuredLayout()!.unpack() : null);
 }
 }
 
@@ -177,7 +189,8 @@ constructor(
   public layoutVersion: number = 0,
   public activeFrame: number = 0,
   public viewportZoom: number = 0.0,
-  public viewportPan: Vec2T|null = null
+  public viewportPan: Vec2T|null = null,
+  public structuredLayout: WorkspaceLayoutT|null = null
 ){}
 
 
@@ -187,6 +200,7 @@ pack(builder:flatbuffers.Builder): flatbuffers.Offset {
   const panels = WorkspaceUi.createPanelsVector(builder, builder.createObjectOffsetList(this.panels));
   const layout = (this.layout !== null ? builder.createString(this.layout!) : 0);
   const viewportPan = (this.viewportPan !== null ? this.viewportPan!.pack(builder) : 0);
+  const structuredLayout = (this.structuredLayout !== null ? this.structuredLayout!.pack(builder) : 0);
 
   WorkspaceUi.startWorkspaceUi(builder);
   WorkspaceUi.addName(builder, name);
@@ -198,6 +212,7 @@ pack(builder:flatbuffers.Builder): flatbuffers.Offset {
   WorkspaceUi.addActiveFrame(builder, this.activeFrame);
   WorkspaceUi.addViewportZoom(builder, this.viewportZoom);
   WorkspaceUi.addViewportPan(builder, viewportPan);
+  WorkspaceUi.addStructuredLayout(builder, structuredLayout);
 
   return WorkspaceUi.endWorkspaceUi(builder);
 }

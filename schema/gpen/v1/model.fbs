@@ -2,6 +2,72 @@
 
 namespace gpen.v1;
 
+enum MaterialStrokeMode : int {
+  MATERIAL_STROKE_MODE_LINE_UNSPECIFIED = 0,
+  MATERIAL_STROKE_MODE_DOT = 1,
+  MATERIAL_STROKE_MODE_SQUARE = 2,
+}
+
+enum SpaceType : int {
+  SPACE_TYPE_EMPTY_UNSPECIFIED = 0,
+  SPACE_TYPE_VIEW3D = 1,
+  SPACE_TYPE_GRAPH = 2,
+  SPACE_TYPE_OUTLINER = 3,
+  SPACE_TYPE_PROPERTIES = 4,
+  SPACE_TYPE_FILE = 5,
+  SPACE_TYPE_IMAGE = 6,
+  SPACE_TYPE_INFO = 7,
+  SPACE_TYPE_SEQ = 8,
+  SPACE_TYPE_TEXT = 9,
+  SPACE_TYPE_IMASEL = 10,
+  SPACE_TYPE_SOUND = 11,
+  SPACE_TYPE_ACTION = 12,
+  SPACE_TYPE_NLA = 13,
+  SPACE_TYPE_SCRIPT = 14,
+  SPACE_TYPE_TIME = 15,
+  SPACE_TYPE_NODE = 16,
+  SPACE_TYPE_LOGIC = 17,
+  SPACE_TYPE_CONSOLE = 18,
+  SPACE_TYPE_USERPREF = 19,
+  SPACE_TYPE_CLIP = 20,
+  SPACE_TYPE_TOPBAR = 21,
+  SPACE_TYPE_STATUSBAR = 22,
+  SPACE_TYPE_SPREADSHEET = 23,
+  SPACE_TYPE_PROJECT = 24,
+}
+
+enum RegionType : int {
+  REGION_TYPE_WINDOW_UNSPECIFIED = 0,
+  REGION_TYPE_HEADER = 1,
+  REGION_TYPE_CHANNELS = 2,
+  REGION_TYPE_TEMPORARY = 3,
+  REGION_TYPE_UI = 4,
+  REGION_TYPE_TOOLS = 5,
+  REGION_TYPE_TOOL_PROPS = 6,
+  REGION_TYPE_PREVIEW = 7,
+  REGION_TYPE_HUD = 8,
+  REGION_TYPE_NAV_BAR = 9,
+  REGION_TYPE_EXECUTE = 10,
+  REGION_TYPE_FOOTER = 11,
+  REGION_TYPE_TOOL_HEADER = 12,
+  REGION_TYPE_XR = 13,
+  REGION_TYPE_ASSET_SHELF = 14,
+  REGION_TYPE_ASSET_SHELF_HEADER = 15,
+  REGION_TYPE_SCRUBBING = 16,
+}
+
+enum RegionAlignment : int {
+  REGION_ALIGNMENT_NONE_UNSPECIFIED = 0,
+  REGION_ALIGNMENT_TOP = 1,
+  REGION_ALIGNMENT_BOTTOM = 2,
+  REGION_ALIGNMENT_LEFT = 3,
+  REGION_ALIGNMENT_RIGHT = 4,
+  REGION_ALIGNMENT_HSPLIT = 5,
+  REGION_ALIGNMENT_VSPLIT = 6,
+  REGION_ALIGNMENT_FLOAT = 7,
+  REGION_ALIGNMENT_QSPLIT = 8,
+}
+
 enum PointerType : int {
   POINTER_TYPE_UNKNOWN_UNSPECIFIED = 0,
   POINTER_TYPE_MOUSE = 1,
@@ -71,6 +137,16 @@ enum LayerBlendMode : int {
   LAYER_BLEND_MODE_DIVIDE = 5,
 }
 
+enum MimeType : int {
+  MIME_TYPE_TEXT_HTML_UNSPECIFIED = 0,
+  MIME_TYPE_APPLICATION_GPEN = 1,
+}
+
+enum RenderBy : int {
+  RENDER_BY_JS_UNSPECIFIED = 0,
+  RENDER_BY_WEBGPU = 1,
+}
+
 enum GroupColorTag : int {
   GROUP_COLOR_TAG_NONE_UNSPECIFIED = 0,
   GROUP_COLOR_TAG_COLOR_01 = 1,
@@ -81,12 +157,6 @@ enum GroupColorTag : int {
   GROUP_COLOR_TAG_COLOR_06 = 6,
   GROUP_COLOR_TAG_COLOR_07 = 7,
   GROUP_COLOR_TAG_COLOR_08 = 8,
-}
-
-enum MaterialStrokeMode : int {
-  MATERIAL_STROKE_MODE_LINE_UNSPECIFIED = 0,
-  MATERIAL_STROKE_MODE_DOT = 1,
-  MATERIAL_STROKE_MODE_SQUARE = 2,
 }
 
 enum OnionSkinningMode : int {
@@ -193,6 +263,117 @@ table IndexRange {
   len:uint (id: 1);
 }
 
+table Transform {
+  translation:Vec3 (id: 0);
+  rotation:Vec3 (id: 1);
+  scale:Vec3 (id: 2);
+}
+
+table Matrix4x4F32 {
+  elements:[float] (id: 0);
+}
+
+table MaterialFlags {
+  hidden:bool (id: 0);
+  locked:bool (id: 1);
+  hide_onion_skin:bool (id: 2);
+  stroke_holdout:bool (id: 3);
+  fill_holdout:bool (id: 4);
+}
+
+table MaterialSlot {
+  name:string (id: 0);
+  stroke_color:Color4 (id: 1);
+  fill_color:Color4 (id: 2);
+  mode:MaterialStrokeMode (id: 3);
+  flags:MaterialFlags (id: 4);
+}
+
+table ScreenVertex {
+  id:uint (id: 0);
+  position:Vec2 (id: 1);
+}
+
+table ScreenEdge {
+  id:uint (id: 0);
+  v1_id:uint (id: 1);
+  v2_id:uint (id: 2);
+  border:bool (id: 3);
+}
+
+table RegionLayout {
+  id:uint (id: 0);
+  region_type:RegionType (id: 1);
+  alignment:RegionAlignment (id: 2);
+  alignment_flags:uint (id: 3);
+  hidden:bool (id: 4);
+  size:Vec2 (id: 5);
+  rect_min:Vec2 (id: 6);
+  rect_max:Vec2 (id: 7);
+}
+
+table AreaSpace {
+  space_type:SpaceType (id: 0);
+  regions:[RegionLayout] (id: 1);
+}
+
+table ScreenArea {
+  id:uint (id: 0);
+  v1_id:uint (id: 1);
+  v2_id:uint (id: 2);
+  v3_id:uint (id: 3);
+  v4_id:uint (id: 4);
+  space_type:SpaceType (id: 5);
+  space_subtype:int (id: 6);
+  regions:[RegionLayout] (id: 7);
+  inactive_spaces:[AreaSpace] (id: 8);
+}
+
+table ScreenLayout {
+  id:string (id: 0);
+  name:string (id: 1);
+  vertices:[ScreenVertex] (id: 2);
+  edges:[ScreenEdge] (id: 3);
+  areas:[ScreenArea] (id: 4);
+}
+
+table WorkspaceLayout {
+  id:string (id: 0);
+  name:string (id: 1);
+  screen:ScreenLayout (id: 2);
+  schema_version:uint (id: 3);
+}
+
+table ToolReference {
+  idname:string (id: 0);
+  idname_fallback:string (id: 1);
+  idname_pending:string (id: 2);
+  space_type:int (id: 3);
+  mode:int (id: 4);
+}
+
+table PanelUi {
+  id:string (id: 0);
+  space_type:int (id: 1);
+  region_id:int (id: 2);
+  tool_ref:ToolReference (id: 3);
+  collapsible:bool (id: 4);
+  expanded:bool (id: 5);
+}
+
+table WorkspaceUi {
+  name:string (id: 0);
+  active_space_type:int (id: 1);
+  active_tool_ref:ToolReference (id: 2);
+  panels:[PanelUi] (id: 3);
+  layout:string (id: 4);
+  layout_version:uint (id: 5);
+  active_frame:int (id: 6);
+  viewport_zoom:float (id: 7);
+  viewport_pan:Vec2 (id: 8);
+  structured_layout:WorkspaceLayout (id: 9);
+}
+
 table PointFlags {
   selected:bool (id: 0);
   locked:bool (id: 1);
@@ -227,10 +408,6 @@ table StrokeFlags {
   selected:bool (id: 1);
   hidden:bool (id: 2);
   fill_visible:bool (id: 3);
-}
-
-table Matrix4x4F32 {
-  elements:[float] (id: 0);
 }
 
 table StrokeAnchor {
@@ -329,12 +506,6 @@ table LayerParent {
   bone_name:string (id: 1);
 }
 
-table Transform {
-  translation:Vec3 (id: 0);
-  rotation:Vec3 (id: 1);
-  scale:Vec3 (id: 2);
-}
-
 table LayerTreeNode {
   name:string (id: 0);
   type:LayerTreeNodeKind (id: 1);
@@ -363,6 +534,8 @@ table Layer {
   pass_index:uint (id: 15);
   tint_color:Color4 (id: 16);
   radius_offset:float (id: 17);
+  mime_type:MimeType (id: 18);
+  render_by:RenderBy (id: 19);
 }
 
 table LayerGroup {
@@ -374,22 +547,6 @@ table LayerGroup {
   flags:LayerFlags (id: 5);
   child_range:IndexRange (id: 6);
   color_tag:GroupColorTag (id: 7);
-}
-
-table MaterialFlags {
-  hidden:bool (id: 0);
-  locked:bool (id: 1);
-  hide_onion_skin:bool (id: 2);
-  stroke_holdout:bool (id: 3);
-  fill_holdout:bool (id: 4);
-}
-
-table MaterialSlot {
-  name:string (id: 0);
-  stroke_color:Color4 (id: 1);
-  fill_color:Color4 (id: 2);
-  mode:MaterialStrokeMode (id: 3);
-  flags:MaterialFlags (id: 4);
 }
 
 table OnionSkinningFlags {
@@ -421,35 +578,6 @@ table GpenFlags {
   anim_channels_expanded:bool (id: 0);
   autolock_layers:bool (id: 1);
   stroke_order_3d:bool (id: 2);
-}
-
-table ToolReference {
-  idname:string (id: 0);
-  idname_fallback:string (id: 1);
-  idname_pending:string (id: 2);
-  space_type:int (id: 3);
-  mode:int (id: 4);
-}
-
-table PanelUi {
-  id:string (id: 0);
-  space_type:int (id: 1);
-  region_id:int (id: 2);
-  tool_ref:ToolReference (id: 3);
-  collapsible:bool (id: 4);
-  expanded:bool (id: 5);
-}
-
-table WorkspaceUi {
-  name:string (id: 0);
-  active_space_type:int (id: 1);
-  active_tool_ref:ToolReference (id: 2);
-  panels:[PanelUi] (id: 3);
-  layout:string (id: 4);
-  layout_version:uint (id: 5);
-  active_frame:int (id: 6);
-  viewport_zoom:float (id: 7);
-  viewport_pan:Vec2 (id: 8);
 }
 
 table ToolbarTool {
